@@ -31,9 +31,15 @@ Base: aplicação Spring Boot (porta padrão 8080). Erros padronizados via `Erro
 |--------|-----------------------------------|----------------|--------------|
 | POST   | /consultas                        | 201 + Location | 400, 404     |
 | GET    | /consultas?tipo=&pacienteId=&profissionalId=&situacao= | 200 | 400 (filtro) |
+| GET    | /consultas/emergencias            | 200            | -            |
 | GET    | /consultas/{id}                   | 200            | 404          |
 | PATCH  | /consultas/{id}/situacao          | 200            | 400, 404     |
 | POST   | /consultas/{id}/encaminhamento    | 201 + Location | 400, 404     |
+
+`GET /consultas/emergencias` retorna a fila de emergência: apenas atendimentos de
+emergência, ordenados por prioridade em ordem decrescente (`CRITICA`, `ALTA`,
+`MODERADA`, `BAIXA`); entre iguais, por ordem de chegada (id). Cada item tem o mesmo
+formato de um atendimento retornado por `GET /consultas`.
 
 ## /internacoes
 
@@ -70,3 +76,52 @@ data e horário).
 | GET    | /quartos/{id}               | 200            | 404          |
 | PUT    | /quartos/{id}               | 200            | 400, 404     |
 | DELETE | /quartos/{id}               | 204            | 400, 404     |
+
+## /indicadores
+
+Indicadores gerenciais (somente leitura). Uma consulta conta como **realizada**
+quando sua situação é `CONCLUIDA`.
+
+| Método | Rota                                              | Status sucesso | Erros        |
+|--------|---------------------------------------------------|----------------|--------------|
+| GET    | /indicadores/consultas-realizadas?inicio=&fim=    | 200            | 400 (datas)  |
+| GET    | /indicadores/atendimentos-por-modalidade          | 200            | -            |
+| GET    | /indicadores/quartos                              | 200            | -            |
+| GET    | /indicadores/atendimentos-por-profissional        | 200            | -            |
+
+### GET /indicadores/consultas-realizadas
+
+Parâmetros obrigatórios `inicio` e `fim` no formato ISO `yyyy-MM-dd`; o intervalo é
+inclusivo nas duas pontas. Data em formato inválido ou `fim` anterior a `inicio`
+retornam 400. Resposta:
+
+```json
+{ "total": 7 }
+```
+
+### GET /indicadores/atendimentos-por-modalidade
+
+Contagem de atendimentos por modalidade. As chaves são os valores de
+`TipoAtendimento` (`ROTINA`, `ESPECIALIZADA`, `EMERGENCIA`, `CIRURGICO`); modalidades
+sem atendimentos são omitidas.
+
+```json
+{ "ROTINA": 12, "ESPECIALIZADA": 5, "EMERGENCIA": 3, "CIRURGICO": 2 }
+```
+
+### GET /indicadores/quartos
+
+Quantidade de quartos disponíveis e ocupados.
+
+```json
+{ "disponiveis": 8, "ocupados": 4 }
+```
+
+### GET /indicadores/atendimentos-por-profissional
+
+Contagem de atendimentos por profissional responsável, com o nome do profissional
+como chave. Emergências que ainda não têm médico definido são ignoradas.
+
+```json
+{ "Dra. Ana Lima": 9, "Dr. João Souza": 4 }
+```
