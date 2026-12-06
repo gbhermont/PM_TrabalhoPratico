@@ -3,8 +3,11 @@ package com.example.SistemaHospitalar.model.atendimento;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.example.SistemaHospitalar.exception.AtendimentoIndisponivelException;
+import com.example.SistemaHospitalar.exception.ProfissionalIncompativelException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
+import com.example.SistemaHospitalar.model.SalaCirurgica;
 import com.example.SistemaHospitalar.model.Validacoes;
 import com.example.SistemaHospitalar.model.enums.StatusProcedimento;
 import com.example.SistemaHospitalar.model.enums.TipoCirurgia;
@@ -20,6 +23,7 @@ import com.example.SistemaHospitalar.model.profissional.ProfissionalSaude;
 public class ProcedimentoCirurgico extends Atendimento {
 
 	private final TipoCirurgia tipoCirurgia;
+	private final SalaCirurgica sala;
 	private String observacoesPreOperatorias;
 	private String observacoesPosOperatorias;
 	private StatusProcedimento status = StatusProcedimento.AGENDADO;
@@ -28,11 +32,13 @@ public class ProcedimentoCirurgico extends Atendimento {
 
 	public ProcedimentoCirurgico(Paciente paciente, ProfissionalSaude cirurgiao, LocalDate dataPrevista,
 			LocalTime horarioPrevisto, String descricao, TipoCirurgia tipoCirurgia,
-			String observacoesPreOperatorias) {
+			String observacoesPreOperatorias, SalaCirurgica sala) {
 		super(paciente, cirurgiao, dataPrevista, horarioPrevisto, descricao);
 		this.tipoCirurgia = Validacoes.exigirNaoNulo(tipoCirurgia, "Tipo de cirurgia");
+		this.sala = Validacoes.exigirNaoNulo(sala, "Sala cirúrgica");
 		this.observacoesPreOperatorias = Validacoes.textoOpcional(observacoesPreOperatorias);
 		registrar();
+		reservarSala();
 	}
 
 	@Override
@@ -41,9 +47,29 @@ public class ProcedimentoCirurgico extends Atendimento {
 		if (profissional == null) {
 			throw new RegraDeNegocioException("O procedimento cirúrgico exige um cirurgião responsável.");
 		}
-		if (!(profissional instanceof Cirurgiao)) {
-			throw new RegraDeNegocioException("O procedimento cirúrgico deve ter um cirurgião como responsável.");
+		if (!(profissional instanceof Cirurgiao cirurgiao)) {
+			throw new ProfissionalIncompativelException(
+					"O procedimento cirúrgico deve ter um cirurgião como responsável.");
 		}
+		// Item 11: o cirurgião precisa estar habilitado para a área da sala, ou seja,
+		// sua área cirúrgica deve coincidir com a da sala em que o procedimento ocorre.
+		if (sala != null && cirurgiao.getAreaCirurgica() != sala.getAreaCirurgica()) {
+			throw new ProfissionalIncompativelException("O cirurgião atua em "
+					+ cirurgiao.getAreaCirurgica().getDescricao()
+					+ ", incompatível com a área da sala: " + sala.getAreaCirurgica().getDescricao() + ".");
+		}
+	}
+
+	/**
+	 * Confere a disponibilidade da sala no mesmo período e a reserva. Chamado após
+	 * {@link #registrar()}, quando a modalidade já foi validada.
+	 */
+	private void reservarSala() {
+		if (!sala.estaDisponivel(getData(), getHorario())) {
+			throw new AtendimentoIndisponivelException("A sala cirúrgica " + sala.getNumero()
+					+ " já está ocupada em " + getData() + " às " + getHorario() + ".");
+		}
+		sala.vincularProcedimento(this);
 	}
 
 	/** Inicia o procedimento registrando a data e o horário efetivos. */
@@ -130,6 +156,10 @@ public class ProcedimentoCirurgico extends Atendimento {
 
 	public TipoCirurgia getTipoCirurgia() {
 		return tipoCirurgia;
+	}
+
+	public SalaCirurgica getSala() {
+		return sala;
 	}
 
 	public StatusProcedimento getStatus() {

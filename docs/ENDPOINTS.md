@@ -46,6 +46,21 @@ Base: aplicação Spring Boot (porta padrão 8080). Erros padronizados via `Erro
 
 Sem DELETE: o histórico de internação não é apagado.
 
+## /salas (salas cirúrgicas)
+
+| Método | Rota                        | Status sucesso | Erros        |
+|--------|-----------------------------|----------------|--------------|
+| POST   | /salas                      | 201 + Location | 400          |
+| GET    | /salas?areaCirurgica=       | 200            | 400 (filtro) |
+| GET    | /salas/{id}                 | 200            | 404          |
+| PUT    | /salas/{id}                 | 200            | 400, 404     |
+| DELETE | /salas/{id}                 | 204            | 400, 404     |
+
+O procedimento cirúrgico (`POST /consultas` com `tipo=CIRURGICO`) exige `salaId`.
+A sala tem uma área cirúrgica; o cirurgião responsável precisa atuar nessa mesma
+área, e a sala não pode ter dois procedimentos ativos no mesmo período (mesma
+data e horário).
+
 ## /quartos
 
 | Método | Rota                        | Status sucesso | Erros        |

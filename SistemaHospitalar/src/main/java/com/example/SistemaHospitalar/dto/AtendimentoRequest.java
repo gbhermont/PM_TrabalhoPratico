@@ -16,7 +16,7 @@ import jakarta.validation.constraints.NotNull;
  * <li>ROTINA: profissionalId (clínico geral) e motivo;</li>
  * <li>ESPECIALIZADA: profissionalId (especialista), especialidade e motivo;</li>
  * <li>EMERGENCIA: prioridade e motivo (sem profissionalId: o médico é informado ao iniciar);</li>
- * <li>CIRURGICO: profissionalId (cirurgião), descricao e tipoCirurgia; observacoesPreOperatorias
+ * <li>CIRURGICO: profissionalId (cirurgião), descricao, tipoCirurgia e salaId; observacoesPreOperatorias
  * é opcional. {@code dataHora} é a data/hora prevista.</li>
  * </ul>
  */
@@ -30,6 +30,7 @@ public record AtendimentoRequest(
 		Prioridade prioridade,
 		String descricao,
 		TipoCirurgia tipoCirurgia,
-		String observacoesPreOperatorias
+		String observacoesPreOperatorias,
+		Long salaId
 ) {
 }

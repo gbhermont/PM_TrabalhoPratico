@@ -22,6 +22,7 @@ import com.example.SistemaHospitalar.dto.TipoAtendimento;
 import com.example.SistemaHospitalar.exception.RecursoNaoEncontradoException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
+import com.example.SistemaHospitalar.model.SalaCirurgica;
 import com.example.SistemaHospitalar.model.Validacoes;
 import com.example.SistemaHospitalar.model.atendimento.Atendimento;
 import com.example.SistemaHospitalar.model.atendimento.AtendimentoEmergencia;
@@ -39,6 +40,7 @@ import com.example.SistemaHospitalar.model.profissional.ProfissionalSaude;
 import com.example.SistemaHospitalar.repository.AtendimentoRepository;
 import com.example.SistemaHospitalar.repository.PacienteRepository;
 import com.example.SistemaHospitalar.repository.ProfissionalSaudeRepository;
+import com.example.SistemaHospitalar.repository.SalaCirurgicaRepository;
 
 /**
  * Orquestra os atendimentos das quatro modalidades. As regras (validação da
@@ -51,15 +53,18 @@ public class AtendimentoService {
 	private final AtendimentoRepository atendimentoRepository;
 	private final PacienteRepository pacienteRepository;
 	private final ProfissionalSaudeRepository profissionalRepository;
+	private final SalaCirurgicaRepository salaRepository;
 	private final Clock clock;
 
 	public AtendimentoService(AtendimentoRepository atendimentoRepository,
 			PacienteRepository pacienteRepository,
 			ProfissionalSaudeRepository profissionalRepository,
+			SalaCirurgicaRepository salaRepository,
 			Clock clock) {
 		this.atendimentoRepository = atendimentoRepository;
 		this.pacienteRepository = pacienteRepository;
 		this.profissionalRepository = profissionalRepository;
+		this.salaRepository = salaRepository;
 		this.clock = clock;
 	}
 
@@ -79,7 +84,8 @@ public class AtendimentoService {
 			case EMERGENCIA -> new AtendimentoEmergencia(paciente, request.prioridade(), request.motivo(),
 					data, horario);
 			case CIRURGICO -> new ProcedimentoCirurgico(paciente, profissional, data, horario,
-					request.descricao(), request.tipoCirurgia(), request.observacoesPreOperatorias());
+					request.descricao(), request.tipoCirurgia(), request.observacoesPreOperatorias(),
+					buscarSala(request.salaId()));
 		};
 		return paraResponse(atendimentoRepository.salvar(atendimento));
 	}
@@ -204,6 +210,12 @@ public class AtendimentoService {
 	private ProfissionalSaude buscarProfissional(Long id) {
 		return profissionalRepository.buscarPorId(id)
 				.orElseThrow(() -> new RecursoNaoEncontradoException("Profissional " + id + " não encontrado"));
+	}
+
+	private SalaCirurgica buscarSala(Long id) {
+		Validacoes.exigirNaoNulo(id, "Sala");
+		return salaRepository.buscarPorId(id)
+				.orElseThrow(() -> new RecursoNaoEncontradoException("Sala " + id + " não encontrada"));
 	}
 
 	private Atendimento exigirAtendimento(Long id) {
