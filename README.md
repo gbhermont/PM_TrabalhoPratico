@@ -64,9 +64,13 @@ Recursos expostos pelos controladores:
 
 - `/pacientes` — pacientes.
 - `/profissionais` — profissionais de saúde.
-- `/consultas` — atendimentos (consultas, emergências e procedimentos cirúrgicos).
+- `/consultas` — atendimentos (consultas, emergências e procedimentos cirúrgicos),
+  incluindo a fila de emergência em `/consultas/emergencias`.
 - `/internacoes` — internações.
 - `/quartos` — quartos.
+- `/salas` — salas cirúrgicas.
+- `/indicadores` — indicadores gerenciais (consultas realizadas por período,
+  atendimentos por modalidade, ocupação de quartos e atendimentos por profissional).
 
 A relação detalhada de rotas, parâmetros e corpos está em
 [docs/ENDPOINTS.md](docs/ENDPOINTS.md).
@@ -92,6 +96,12 @@ A relação detalhada de rotas, parâmetros e corpos está em
   Enfermaria 2 a 6, UTI 1 a 2, Isolamento 1.
 - A internação ocupa uma vaga do quarto ao ser criada e libera a vaga ao registrar a alta
   (`Internacao`).
+- Fila de emergência: `GET /consultas/emergencias` lista os atendimentos de emergência
+  ordenados pela prioridade (`Prioridade.getNivel()`) em ordem decrescente, do mais ao
+  menos urgente.
+- Indicadores (pacote `service/IndicadorService`): consultas realizadas (situação
+  `CONCLUIDA`) num período, atendimentos por modalidade, quartos disponíveis e ocupados,
+  e atendimentos por profissional (emergências sem médico não entram nesse total).
 
 ## Estrutura de pastas
 
@@ -131,3 +141,5 @@ A suíte cobre model, repository, service, controller e tratamento de erros.
 - [docs/Diagrama de Classes.pdf](docs/Diagrama%20de%20Classes.pdf)
 - [docs/Diagrama de Classes S2.pdf](docs/Diagrama%20de%20Classes%20S2.pdf)
 - [docs/Cartão CRC.docx](docs/Cart%C3%A3o%20CRC.docx)
+- [docs/CRC-Profissionais.md](docs/CRC-Profissionais.md)
+- [docs/CRC-Modalidades.md](docs/CRC-Modalidades.md)
