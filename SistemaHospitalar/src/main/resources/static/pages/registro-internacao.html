@@ -11,9 +11,6 @@
  </head>
  <body>
   <div class="pagina registro">
-   <a class="voltar" href="../index.html">
-    ← Voltar ao menu
-   </a>
    <h1>
     Registro de Internação
    </h1>
@@ -61,20 +58,22 @@
    <h2>
     Internações ativas
    </h2>
-   <table id="tabelaInternacoes">
-    <thead>
-     <tr>
-      <th>Paciente</th>
-      <th>Quarto</th>
-      <th>Entrada</th>
-      <th>Alta prevista</th>
-      <th>Ação</th>
-     </tr>
-    </thead>
-    <tbody id="corpoInternacoes"></tbody>
-   </table>
+   <div class="tabela" tabindex="0" role="region" aria-label="Internações ativas">
+    <table id="tabelaInternacoes">
+     <thead>
+      <tr>
+       <th>Paciente</th>
+       <th>Quarto</th>
+       <th>Entrada</th>
+       <th>Alta prevista</th>
+       <th>Ação</th>
+      </tr>
+     </thead>
+     <tbody id="corpoInternacoes"></tbody>
+    </table>
+   </div>
    <p id="semInternacoes" hidden>
-    Nenhuma internação ativa.
+    Nenhuma internação ativa. Os pacientes internados aparecem aqui.
    </p>
   </div>
   <script src="../js/api.js"></script>
@@ -275,5 +274,6 @@
      iniciar();
    })();
   </script>
+  <script src="../js/nav.js"></script>
  </body>
 </html>

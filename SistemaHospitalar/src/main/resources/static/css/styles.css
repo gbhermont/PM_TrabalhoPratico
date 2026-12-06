@@ -1,42 +1,127 @@
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&display=swap");
+
+/* ---------------------------------------------------------------------------
+   Tema escuro do Sistema Hospitalar. Paleta 60/30/10 em tokens.
+--------------------------------------------------------------------------- */
+:root {
+    color-scheme: dark;
+
+    /* 60% dominante (fundos) */
+    --fundo: #03203D;
+    --lateral: #021A33;
+    --superficie: #0A2B4D;
+    --superficie-alta: #0F3559;
+
+    /* 30% secundária (azul-pedra) */
+    --pedra: #639CC5;
+    --pedra-hover: #7BAED3;
+    --pedra-fraca: rgba(99, 156, 197, .18);
+    --pedra-texto: #A7CBE6;
+    --linha: rgba(99, 156, 197, .28);
+    --linha-suave: rgba(99, 156, 197, .16);
+    --linha-campo: rgba(99, 156, 197, .45);
+
+    /* 10% acento (escarlate) */
+    --escarlate: #EB2F33;
+    --escarlate-fundo: rgba(235, 47, 51, .16);
+    --escarlate-forte: rgba(235, 47, 51, .22);
+    --escarlate-texto: #FF9A9C;
+
+    /* texto */
+    --tinta: #E8EFF6;
+    --tinta-suave: #A9BDD0;
+    --tinta-fraca: #7F95AB;
+    --sobre-pedra: #03203D;
+}
+
+* {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
-    padding: 30px 20px;
-    font-family: Arial, Helvetica, sans-serif;
-    background: #f2f5f8;
-    color: #222;
+    padding: 32px 24px;
+    font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    background: var(--fundo);
+    color: var(--tinta);
 }
 
 .pagina {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 24px 28px;
-    background: #fff;
-    border: 1px solid #d5dbe1;
-    border-radius: 8px;
+    max-width: 1040px;
+    margin: 0;
 }
 
+/* Tipografia -------------------------------------------------------------- */
 h1 {
-    margin-top: 0;
-    font-size: 22px;
-    color: #14507a;
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--tinta);
 }
 
 h2 {
+    margin: 0 0 16px;
+    padding-left: 10px;
+    border-left: 3px solid var(--pedra);
     font-size: 17px;
-    margin: 24px 0 8px;
+    font-weight: 500;
+    color: var(--tinta);
+}
+
+h3 {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Links ------------------------------------------------------------------- */
+a {
+    color: var(--pedra);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
 }
 
 a.voltar {
     display: inline-block;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     font-size: 14px;
-    color: #14507a;
+}
+
+/* Cabeçalho --------------------------------------------------------------- */
+.cabecalho {
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--linha);
+}
+
+.cabecalho p {
+    margin: 0;
+    color: var(--tinta-suave);
+    font-size: 14px;
+}
+
+.categoria {
+    display: none;
+}
+
+/* Formulários ------------------------------------------------------------- */
+form {
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    padding: 20px;
 }
 
 label {
     display: block;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     font-size: 14px;
+    font-weight: 500;
+    color: var(--tinta);
 }
 
 input,
@@ -45,45 +130,295 @@ textarea {
     display: block;
     width: 100%;
     margin-top: 4px;
-    padding: 8px;
-    border: 1px solid #b9c2cb;
-    border-radius: 4px;
+    padding: 9px 10px;
+    border: 1px solid var(--linha-campo);
+    border-radius: 6px;
+    background: var(--fundo);
+    color: var(--tinta);
+    font-family: inherit;
     font-size: 14px;
-    box-sizing: border-box;
+    font-weight: 400;
 }
 
+input::placeholder,
+textarea::placeholder {
+    color: var(--tinta-fraca);
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+.tabela:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--pedra-texto);
+    outline-offset: 2px;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    opacity: .55;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+}
+
+.campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+section + section {
+    margin-top: 24px;
+}
+
+.acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+/* Botões ------------------------------------------------------------------ */
 button {
     padding: 9px 18px;
-    border: 0;
-    border-radius: 4px;
-    background: #14507a;
-    color: #fff;
+    border: 1px solid var(--pedra);
+    border-radius: 6px;
+    background: var(--pedra);
+    color: var(--sobre-pedra);
+    font-family: inherit;
     font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+
+button:hover {
+    background: var(--pedra-hover);
+    border-color: var(--pedra-hover);
 }
 
 button.cancelar {
-    background: #8a949e;
+    background: transparent;
+    border: 1px solid var(--linha-campo);
+    color: var(--tinta);
+}
+
+button.cancelar:hover {
+    background: var(--pedra-fraca);
+    border-color: var(--linha-campo);
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+/* Tabelas ----------------------------------------------------------------- */
+.tabela {
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    overflow-x: auto;
 }
 
 table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
-    padding: 8px;
-    border: 1px solid #d5dbe1;
+    padding: 10px 12px;
+    border-top: 1px solid var(--linha-suave);
     text-align: left;
 }
 
-th {
-    background: #e8eef3;
+thead th {
+    border-top: 0;
+    background: var(--superficie-alta);
+    color: var(--tinta-suave);
+    font-size: 13px;
+    font-weight: 500;
 }
 
+tbody tr:hover {
+    background: var(--superficie-alta);
+}
+
+/* Linha destacada como urgente */
+tr.urgente td:first-child {
+    box-shadow: inset 3px 0 0 var(--escarlate);
+}
+
+/* Mensagem ---------------------------------------------------------------- */
+#mensagem:empty {
+    display: none;
+}
+
+#mensagem {
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--linha-campo);
+    border-radius: 4px;
+    color: var(--tinta);
+    font-size: 14px;
+}
+
+#mensagem.sucesso {
+    border-left-color: var(--pedra);
+    background: var(--pedra-fraca);
+}
+
+#mensagem.erro {
+    border-left-color: var(--escarlate);
+    background: var(--escarlate-fundo);
+    color: var(--escarlate-texto);
+}
+
+/* Ações por linha de tabela ---------------------------------------------- */
+.acoes-linha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.acoes-linha button {
+    padding: 5px 10px;
+    font-size: 13px;
+}
+
+/* Etiquetas de situação (classes utilitárias) ---------------------------- */
+.etq {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.etq-agendada {
+    border: 1px solid var(--pedra);
+    color: var(--pedra);
+    background: transparent;
+}
+
+.etq-confirmada {
+    background: var(--pedra-fraca);
+    color: var(--pedra-texto);
+}
+
+.etq-andamento {
+    background: var(--pedra);
+    color: var(--sobre-pedra);
+}
+
+.etq-concluida {
+    color: var(--tinta-suave);
+}
+
+.etq-cancelada {
+    color: var(--tinta-fraca);
+}
+
+.etq-alerta {
+    background: var(--escarlate-fundo);
+    color: var(--escarlate-texto);
+}
+
+.etq-critica {
+    background: var(--escarlate-forte);
+    border: 1px solid var(--escarlate);
+    color: var(--escarlate-texto);
+}
+
+/* Busca (histórico) ------------------------------------------------------- */
+.busca {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+}
+
+.busca label {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.busca button {
+    padding: 10px 18px;
+}
+
+/* Dados do paciente (dl) -------------------------------------------------- */
+.dados-paciente {
+    margin-top: 24px;
+    padding: 20px;
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+}
+
+.dados {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+dt {
+    margin-bottom: 4px;
+    color: var(--tinta-suave);
+    font-size: 13px;
+}
+
+dd {
+    margin: 0;
+    font-weight: 500;
+}
+
+/* Seções de resultado ----------------------------------------------------- */
+.secao {
+    margin-top: 28px;
+}
+
+/* Registros (informações relevantes) ------------------------------------- */
+article.registro {
+    margin-bottom: 12px;
+    padding: 16px;
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+    border-left: 3px solid var(--pedra);
+    border-radius: 6px;
+}
+
+article.registro time {
+    color: var(--tinta-suave);
+    font-size: 13px;
+}
+
+article.registro h3 {
+    margin: 8px 0;
+    color: var(--tinta);
+}
+
+article.registro p {
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* Menu da index ----------------------------------------------------------- */
 ul.menu {
     padding: 0;
+    margin: 0;
     list-style: none;
 }
 
@@ -93,37 +428,194 @@ ul.menu li {
 
 ul.menu a {
     display: block;
-    padding: 12px 14px;
-    border: 1px solid #b9c2cb;
-    border-radius: 4px;
-    color: #14507a;
+    padding: 14px 16px;
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    color: var(--pedra);
+}
+
+ul.menu a:hover {
+    background: var(--superficie-alta);
     text-decoration: none;
 }
 
-#mensagem:empty {
+/* Utilitário -------------------------------------------------------------- */
+[hidden] {
     display: none;
 }
 
-#mensagem {
-    margin-bottom: 14px;
-    padding: 10px 12px;
-    border: 1px solid #b9c2cb;
-    border-radius: 4px;
+/* Responsivo -------------------------------------------------------------- */
+@media (max-width: 720px) {
+    body {
+        padding: 20px 14px;
+    }
+
+    .campos {
+        grid-template-columns: 1fr;
+    }
+
+    .dados {
+        grid-template-columns: 1fr;
+    }
+
+    .busca {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .acoes {
+        flex-direction: column;
+    }
+
+    .acoes button {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
+
+/* ---------------------------------------------------------------------------
+   Menu lateral (nav.js) e página inicial.
+--------------------------------------------------------------------------- */
+body.com-menu {
+    padding: 32px 32px 32px 264px;
+}
+
+.lateral {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 232px;
+    overflow-y: auto;
+    background: var(--lateral);
+    border-right: 1px solid var(--linha-suave);
+    padding: 20px 12px;
+}
+
+.titulo-menu {
+    display: block;
+    padding: 4px 10px 16px;
+    color: var(--tinta);
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.titulo-menu:hover {
+    text-decoration: none;
+}
+
+.grupo-menu {
+    margin: 16px 0 4px;
+    padding: 0 10px;
+    color: var(--tinta-fraca);
+    font-size: 12px;
+}
+
+.item-menu {
+    display: block;
+    padding: 8px 10px;
+    border-radius: 6px;
+    border-left: 2px solid transparent;
+    color: var(--tinta-suave);
     font-size: 14px;
 }
 
-#mensagem.sucesso {
-    background: #e4f4e8;
-    border-color: #5aa66f;
-    color: #1f6b38;
+.item-menu:hover {
+    background: var(--pedra-fraca);
+    color: var(--tinta);
+    text-decoration: none;
 }
 
-#mensagem.erro {
-    background: #fbe6e6;
-    border-color: #c46a6a;
-    color: #9b2222;
+.item-menu:focus-visible {
+    outline: 2px solid var(--pedra-texto);
+    outline-offset: 2px;
 }
 
-[hidden] {
+.item-menu.ativo {
+    background: var(--pedra-fraca);
+    color: var(--tinta);
+    border-left-color: var(--escarlate);
+}
+
+.com-menu a.voltar {
     display: none;
+}
+
+.menu-botao {
+    display: none;
+    background: transparent;
+    border: 1px solid var(--linha-campo);
+    color: var(--tinta);
+}
+
+.menu-botao:hover {
+    background: var(--pedra-fraca);
+    border-color: var(--linha-campo);
+}
+
+/* Lista descritiva da página inicial */
+ul.menu li a {
+    display: inline;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: var(--pedra);
+    font-weight: 500;
+}
+
+.menu-descricao {
+    display: block;
+    margin-top: 2px;
+    color: var(--tinta-suave);
+    font-size: 14px;
+}
+
+ul.menu li {
+    margin-bottom: 12px;
+}
+
+@media (max-width: 860px) {
+    body.com-menu {
+        padding: 16px;
+    }
+
+    .lateral {
+        position: static;
+        inset: auto;
+        width: auto;
+        margin: -16px -16px 16px;
+        padding: 12px 16px;
+        border-right: 0;
+        border-bottom: 1px solid var(--linha-suave);
+    }
+
+    .lateral .grupo-menu,
+    .lateral .item-menu {
+        display: none;
+    }
+
+    .lateral.aberto .grupo-menu,
+    .lateral.aberto .item-menu {
+        display: block;
+    }
+
+    .menu-botao {
+        display: inline-block;
+    }
+}
+
+/* Estados vazios das tabelas */
+#semAtendimentos,
+#semInternacoes,
+#semRelevantes {
+    padding: 16px;
+    color: var(--tinta-suave);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    background: var(--superficie);
 }

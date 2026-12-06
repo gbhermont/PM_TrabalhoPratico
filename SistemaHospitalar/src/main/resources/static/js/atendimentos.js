@@ -1,39 +1,7 @@
 // Listagem, filtro e mudança de situação de atendimentos.
 (function () {
-    var CATEGORIAS = {
-        CLINICO_GERAL: "Médico clínico geral",
-        ESPECIALISTA: "Médico especialista",
-        CIRURGIAO: "Cirurgião"
-    };
-
-    var TIPOS = {
-        ROTINA: "Consulta de rotina",
-        ESPECIALIZADA: "Consulta especializada",
-        EMERGENCIA: "Atendimento de emergência",
-        CIRURGICO: "Procedimento cirúrgico"
-    };
-
-    // Rótulos em português para cada nome de enum de situação.
-    var SITUACOES = {
-        AGENDADA: "Agendada",
-        CONFIRMADA: "Confirmada",
-        EM_ATENDIMENTO: "Em atendimento",
-        CONCLUIDA: "Concluída",
-        CANCELADA: "Cancelada",
-        NAO_COMPARECEU: "Não compareceu",
-        AGUARDANDO_AVALIACAO: "Aguardando avaliação",
-        CONCLUIDO: "Concluído",
-        AGENDADO: "Agendado",
-        EM_ANDAMENTO: "Em andamento",
-        CANCELADO: "Cancelado"
-    };
-
     function el(id) {
         return document.getElementById(id);
-    }
-
-    function rotuloSituacao(nome) {
-        return SITUACOES[nome] || nome;
     }
 
     function formatarDataHora(iso) {
@@ -52,20 +20,34 @@
         return d[2] + "/" + d[1] + "/" + d[0] + " " + h[0] + ":" + h[1];
     }
 
+    // Retorna texto (string) ou um nó (etiqueta de prioridade na emergência).
     function detalhe(a) {
         if (a.tipo === "ESPECIALIZADA") {
-            return a.especialidade || "—";
+            return a.especialidade ? rotuloEspecialidade(a.especialidade) : "—";
         }
         if (a.tipo === "EMERGENCIA") {
-            return a.prioridade || "—";
+            return a.prioridade
+                ? criarEtiqueta(rotuloPrioridade(a.prioridade), classePrioridade(a.prioridade))
+                : "—";
         }
         if (a.tipo === "CIRURGICO") {
             var desc = a.descricao || "";
-            var tc = a.tipoCirurgia || "";
-            var txt = (desc + " " + (tc ? "(" + tc + ")" : "")).trim();
+            var tc = a.tipoCirurgia ? "(" + rotuloTipoCirurgia(a.tipoCirurgia) + ")" : "";
+            var txt = (desc + " " + tc).trim();
             return txt || "—";
         }
         return a.motivo || "—";
+    }
+
+    // Célula que aceita texto ou um nó do DOM.
+    function criarCelulaConteudo(conteudo) {
+        var td = document.createElement("td");
+        if (conteudo && conteudo.nodeType) {
+            td.appendChild(conteudo);
+        } else {
+            td.textContent = conteudo;
+        }
+        return td;
     }
 
     // Transições oferecidas pela UI conforme tipo e situação atual.
@@ -154,29 +136,36 @@
 
     function montarLinha(a) {
         var tr = document.createElement("tr");
+        if (a.tipo === "EMERGENCIA" && a.prioridade === "CRITICA" && a.situacao !== "CONCLUIDO") {
+            tr.className = "urgente";
+        }
         tr.appendChild(criarCelula(a.id));
-        tr.appendChild(criarCelula(TIPOS[a.tipo] || a.tipo));
+        tr.appendChild(criarCelula(rotuloTipoAtendimento(a.tipo)));
         tr.appendChild(criarCelula(a.pacienteNome || "—"));
         tr.appendChild(criarCelula(a.profissionalNome || "—"));
         tr.appendChild(criarCelula(formatarDataHora(a.dataHora)));
-        tr.appendChild(criarCelula(rotuloSituacao(a.situacao)));
-        tr.appendChild(criarCelula(detalhe(a)));
+        tr.appendChild(criarCelulaConteudo(criarEtiqueta(rotuloSituacao(a.situacao), classeSituacao(a.situacao))));
+        tr.appendChild(criarCelulaConteudo(detalhe(a)));
 
         var tdAcoes = document.createElement("td");
         var acoes = acoesDisponiveis(a);
-        var botoesLinha = [];
-        acoes.forEach(function (acao) {
-            var botao = document.createElement("button");
-            botao.type = "button";
-            botao.textContent = acao[0];
-            botoesLinha.push(botao);
-            botao.addEventListener("click", function () {
-                alterarSituacao(a, acao[1], botoesLinha);
-            });
-            tdAcoes.appendChild(botao);
-        });
         if (acoes.length === 0) {
             tdAcoes.textContent = "—";
+        } else {
+            var grupo = document.createElement("div");
+            grupo.className = "acoes-linha";
+            var botoesLinha = [];
+            acoes.forEach(function (acao) {
+                var botao = document.createElement("button");
+                botao.type = "button";
+                botao.textContent = acao[0];
+                botoesLinha.push(botao);
+                botao.addEventListener("click", function () {
+                    alterarSituacao(a, acao[1], botoesLinha);
+                });
+                grupo.appendChild(botao);
+            });
+            tdAcoes.appendChild(grupo);
         }
         tr.appendChild(tdAcoes);
         return tr;
@@ -221,8 +210,7 @@
                 return p.nome;
             });
             popularSelect(el("medicoEmergencia"), profissionais, function (p) {
-                var cat = CATEGORIAS[p.categoria] || p.categoria;
-                return p.nome + " (" + cat + ")";
+                return p.nome + " (" + rotuloCategoria(p.categoria) + ")";
             });
 
             await carregarLista();

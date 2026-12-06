@@ -81,26 +81,30 @@
     </select>
    </label>
 
-   <table id="tabelaAtendimentos">
-    <thead>
-     <tr>
-      <th>Id</th>
-      <th>Tipo</th>
-      <th>Paciente</th>
-      <th>Profissional</th>
-      <th>Data/hora</th>
-      <th>Situação</th>
-      <th>Detalhe</th>
-      <th>Ações</th>
-     </tr>
-    </thead>
-    <tbody id="corpoAtendimentos"></tbody>
-   </table>
+   <div class="tabela" tabindex="0" role="region" aria-label="Lista de atendimentos">
+    <table id="tabelaAtendimentos">
+     <thead>
+      <tr>
+       <th>Id</th>
+       <th>Tipo</th>
+       <th>Paciente</th>
+       <th>Profissional</th>
+       <th>Data/hora</th>
+       <th>Situação</th>
+       <th>Detalhe</th>
+       <th>Ações</th>
+      </tr>
+     </thead>
+     <tbody id="corpoAtendimentos"></tbody>
+    </table>
+   </div>
    <p id="semAtendimentos" hidden>
-    Nenhum atendimento encontrado.
+    Nenhum atendimento encontrado. Ajuste os filtros ou agende um novo.
    </p>
   </div>
   <script src="../js/api.js"></script>
+  <script src="../js/rotulos.js"></script>
   <script src="../js/atendimentos.js"></script>
+  <script src="../js/nav.js"></script>
  </body>
 </html>

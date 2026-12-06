@@ -2,43 +2,8 @@
 (function () {
     var profissionaisPorId = {};
 
-    var TIPOS = {
-        ROTINA: "Consulta de rotina",
-        ESPECIALIZADA: "Consulta especializada",
-        EMERGENCIA: "Atendimento de emergência",
-        CIRURGICO: "Procedimento cirúrgico"
-    };
-
-    var SITUACOES = {
-        AGENDADA: "Agendada",
-        AGENDADO: "Agendada",
-        CONFIRMADA: "Confirmada",
-        EM_ATENDIMENTO: "Em atendimento",
-        EM_ANDAMENTO: "Em andamento",
-        CONCLUIDA: "Concluída",
-        CONCLUIDO: "Concluído",
-        CANCELADA: "Cancelada",
-        CANCELADO: "Cancelado",
-        NAO_COMPARECEU: "Não compareceu",
-        AGUARDANDO_AVALIACAO: "Aguardando avaliação"
-    };
-
     function el(id) {
         return document.getElementById(id);
-    }
-
-    // CARDIOLOGIA -> Cardiologia; URGENTE -> Urgente.
-    function capitalizarEnum(valor) {
-        if (!valor) {
-            return "";
-        }
-        return String(valor)
-            .toLowerCase()
-            .split("_")
-            .map(function (parte) {
-                return parte.charAt(0).toUpperCase() + parte.slice(1);
-            })
-            .join(" ");
     }
 
     function formatarData(iso) {
@@ -69,20 +34,19 @@
         return dataFmt + " " + h[0] + ":" + h[1];
     }
 
-    function situacaoPt(nome) {
-        return SITUACOES[nome] || nome;
-    }
-
+    // Retorna texto (string) ou um nó (etiqueta de prioridade na emergência).
     function detalheAtendimento(a) {
         if (a.tipo === "ESPECIALIZADA") {
-            return capitalizarEnum(a.especialidade) || "—";
+            return a.especialidade ? rotuloEspecialidade(a.especialidade) : "—";
         }
         if (a.tipo === "EMERGENCIA") {
-            return capitalizarEnum(a.prioridade) || "—";
+            return a.prioridade
+                ? criarEtiqueta(rotuloPrioridade(a.prioridade), classePrioridade(a.prioridade))
+                : "—";
         }
         if (a.tipo === "CIRURGICO") {
             var desc = a.descricao || "";
-            var tc = a.tipoCirurgia ? "(" + capitalizarEnum(a.tipoCirurgia) + ")" : "";
+            var tc = a.tipoCirurgia ? "(" + rotuloTipoCirurgia(a.tipoCirurgia) + ")" : "";
             return (desc + " " + tc).trim() || "—";
         }
         return a.motivo || "—";
@@ -91,6 +55,17 @@
     function criarCelula(texto) {
         var td = document.createElement("td");
         td.textContent = texto;
+        return td;
+    }
+
+    // Célula que aceita texto ou um nó do DOM.
+    function criarCelulaConteudo(conteudo) {
+        var td = document.createElement("td");
+        if (conteudo && conteudo.nodeType) {
+            td.appendChild(conteudo);
+        } else {
+            td.textContent = conteudo;
+        }
         return td;
     }
 
@@ -114,10 +89,10 @@
         itens.forEach(function (a) {
             var tr = document.createElement("tr");
             tr.appendChild(criarCelula(formatarDataHora(a.dataHora)));
-            tr.appendChild(criarCelula(TIPOS[a.tipo] || a.tipo));
+            tr.appendChild(criarCelula(rotuloTipoAtendimento(a.tipo)));
             tr.appendChild(criarCelula(a.profissionalNome || "—"));
-            tr.appendChild(criarCelula(situacaoPt(a.situacao)));
-            tr.appendChild(criarCelula(detalheAtendimento(a)));
+            tr.appendChild(criarCelulaConteudo(criarEtiqueta(rotuloSituacao(a.situacao), classeSituacao(a.situacao))));
+            tr.appendChild(criarCelulaConteudo(detalheAtendimento(a)));
             corpo.appendChild(tr);
         });
     }

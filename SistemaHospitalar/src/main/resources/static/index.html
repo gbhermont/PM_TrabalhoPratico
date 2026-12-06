@@ -10,46 +10,57 @@
  </head>
  <body>
   <div class="pagina">
-   <h1>
-    Sistema Hospitalar
-   </h1>
-   <ul class="menu">
-    <li>
-     <a href="pages/cadastro-paciente.html">
-      Cadastro de Paciente
-     </a>
-    </li>
-    <li>
-     <a href="pages/cadastro-profissional.html">
-      Cadastro de Profissional da Saúde
-     </a>
-    </li>
-    <li>
-     <a href="pages/agendamento-consulta.html">
-      Agendamento de Consulta
-     </a>
-    </li>
-    <li>
-     <a href="pages/atendimentos.html">
-      Atendimentos
-     </a>
-    </li>
-    <li>
-     <a href="pages/registro-internacao.html">
-      Registro de Internação
-     </a>
-    </li>
-    <li>
-     <a href="pages/cadastro-quarto.html">
-      Cadastro de Quarto
-     </a>
-    </li>
-    <li>
-     <a href="pages/historico-medico.html">
-      Histórico Médico
-     </a>
-    </li>
-   </ul>
+   <header class="cabecalho">
+    <h1>Sistema Hospitalar</h1>
+    <p>Escolha uma área para começar.</p>
+   </header>
+
+   <section class="secao">
+    <h2>Cadastros</h2>
+    <ul class="menu">
+     <li>
+      <a href="pages/cadastro-paciente.html">Pacientes</a>
+      <span class="menu-descricao">Registre dados pessoais e de contato.</span>
+     </li>
+     <li>
+      <a href="pages/cadastro-profissional.html">Profissionais</a>
+      <span class="menu-descricao">Cadastre médicos clínicos, especialistas e cirurgiões.</span>
+     </li>
+     <li>
+      <a href="pages/cadastro-quarto.html">Quartos</a>
+      <span class="menu-descricao">Defina tipo, andar e capacidade.</span>
+     </li>
+    </ul>
+   </section>
+
+   <section class="secao">
+    <h2>Atendimento</h2>
+    <ul class="menu">
+     <li>
+      <a href="pages/agendamento-consulta.html">Agendamento</a>
+      <span class="menu-descricao">Marque consultas, emergências e cirurgias.</span>
+     </li>
+     <li>
+      <a href="pages/atendimentos.html">Atendimentos</a>
+      <span class="menu-descricao">Acompanhe e atualize a situação de cada um.</span>
+     </li>
+     <li>
+      <a href="pages/registro-internacao.html">Internações</a>
+      <span class="menu-descricao">Interne pacientes e registre a alta.</span>
+     </li>
+    </ul>
+   </section>
+
+   <section class="secao">
+    <h2>Consulta</h2>
+    <ul class="menu">
+     <li>
+      <a href="pages/historico-medico.html">Histórico médico</a>
+      <span class="menu-descricao">Veja atendimentos e internações de um paciente.</span>
+     </li>
+    </ul>
+   </section>
   </div>
+  <script src="js/nav.js"></script>
  </body>
 </html>
