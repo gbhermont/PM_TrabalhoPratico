@@ -2,6 +2,7 @@ package com.example.SistemaHospitalar.model;
 
 import java.time.LocalDate;
 
+import com.example.SistemaHospitalar.exception.QuartoSemVagasException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.profissional.ProfissionalSaude;
 
@@ -33,7 +34,7 @@ public class Internacao {
 			throw new RegraDeNegocioException("O paciente já possui uma internação ativa.");
 		}
 		if (!quarto.temVaga()) {
-			throw new RegraDeNegocioException("O quarto " + quarto.getNumero() + " não possui vagas disponíveis.");
+			throw new QuartoSemVagasException("O quarto " + quarto.getNumero() + " não possui vagas disponíveis.");
 		}
 
 		this.paciente = paciente;

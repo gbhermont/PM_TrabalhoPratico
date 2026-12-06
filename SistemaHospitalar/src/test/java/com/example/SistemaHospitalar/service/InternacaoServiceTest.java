@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.example.SistemaHospitalar.dto.InternacaoRequest;
 import com.example.SistemaHospitalar.dto.InternacaoResponse;
+import com.example.SistemaHospitalar.exception.QuartoSemVagasException;
 import com.example.SistemaHospitalar.exception.RecursoNaoEncontradoException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Internacao;
@@ -119,7 +120,7 @@ class InternacaoServiceTest {
 		when(quartoRepository.buscarPorId(3L)).thenReturn(Optional.of(lotado));
 
 		assertThatThrownBy(() -> service.internar(request()))
-				.isInstanceOf(RegraDeNegocioException.class);
+				.isInstanceOf(QuartoSemVagasException.class);
 	}
 
 	@Test

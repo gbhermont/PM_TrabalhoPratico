@@ -1,5 +1,6 @@
 package com.example.SistemaHospitalar.model;
 
+import com.example.SistemaHospitalar.exception.QuartoSemVagasException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.enums.SituacaoQuarto;
 import com.example.SistemaHospitalar.model.enums.TipoQuarto;
@@ -37,7 +38,7 @@ public class Quarto {
 
 	public void ocuparVaga() {
 		if (!temVaga()) {
-			throw new RegraDeNegocioException("O quarto " + numero + " não possui vagas disponíveis.");
+			throw new QuartoSemVagasException("O quarto " + numero + " não possui vagas disponíveis.");
 		}
 		vagasOcupadas++;
 	}
