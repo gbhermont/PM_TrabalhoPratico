@@ -3,6 +3,7 @@ package com.example.SistemaHospitalar.model.atendimento;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.example.SistemaHospitalar.exception.ProfissionalIncompativelException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
 import com.example.SistemaHospitalar.model.profissional.ClinicoGeral;
@@ -27,7 +28,7 @@ public class ConsultaRotina extends Consulta {
 			throw new RegraDeNegocioException("A consulta de rotina exige um médico responsável.");
 		}
 		if (!(profissional instanceof ClinicoGeral)) {
-			throw new RegraDeNegocioException(
+			throw new ProfissionalIncompativelException(
 					"A consulta de rotina deve ser realizada por um médico clínico geral.");
 		}
 	}

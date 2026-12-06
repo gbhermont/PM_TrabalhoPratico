@@ -3,6 +3,7 @@ package com.example.SistemaHospitalar.model.atendimento;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.example.SistemaHospitalar.exception.ProfissionalIncompativelException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
 import com.example.SistemaHospitalar.model.Validacoes;
@@ -32,11 +33,11 @@ public class ConsultaEspecializada extends Consulta {
 			throw new RegraDeNegocioException("A consulta especializada exige um médico responsável.");
 		}
 		if (!(profissional instanceof Especialista especialista)) {
-			throw new RegraDeNegocioException(
+			throw new ProfissionalIncompativelException(
 					"A consulta especializada deve ser realizada por um médico especialista.");
 		}
 		if (especialista.getEspecialidade() != especialidade) {
-			throw new RegraDeNegocioException("O profissional atua em "
+			throw new ProfissionalIncompativelException("O profissional atua em "
 					+ especialista.getEspecialidade().getDescricao()
 					+ ", incompatível com a especialidade solicitada: " + especialidade.getDescricao() + ".");
 		}
