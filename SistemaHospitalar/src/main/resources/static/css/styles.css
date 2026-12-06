@@ -99,3 +99,31 @@ ul.menu a {
     color: #14507a;
     text-decoration: none;
 }
+
+#mensagem:empty {
+    display: none;
+}
+
+#mensagem {
+    margin-bottom: 14px;
+    padding: 10px 12px;
+    border: 1px solid #b9c2cb;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+#mensagem.sucesso {
+    background: #e4f4e8;
+    border-color: #5aa66f;
+    color: #1f6b38;
+}
+
+#mensagem.erro {
+    background: #fbe6e6;
+    border-color: #c46a6a;
+    color: #9b2222;
+}
+
+[hidden] {
+    display: none;
+}
