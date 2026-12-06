@@ -1,6 +1,7 @@
 package com.example.SistemaHospitalar.model;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,6 +69,16 @@ public class Paciente {
 
 	public boolean possuiInternacaoAtiva() {
 		return internacoes.stream().anyMatch(Internacao::estaAtiva);
+	}
+
+	/**
+	 * Indica se o paciente não possui atendimento ativo na data e horário
+	 * informados. Mesma lógica usada para o profissional: atendimentos cancelados
+	 * ou com não comparecimento não ocupam a agenda.
+	 */
+	public boolean estaDisponivel(LocalDate data, LocalTime horario) {
+		return atendimentos.stream()
+				.noneMatch(a -> a.estaAtivo() && a.getData().equals(data) && a.getHorario().equals(horario));
 	}
 
 	/** Chamado pelo próprio atendimento ao ser criado; não deve ser usado diretamente. */

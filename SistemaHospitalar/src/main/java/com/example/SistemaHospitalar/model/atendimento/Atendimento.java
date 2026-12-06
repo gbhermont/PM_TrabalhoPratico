@@ -3,6 +3,7 @@ package com.example.SistemaHospitalar.model.atendimento;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+import com.example.SistemaHospitalar.exception.AtendimentoIndisponivelException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
 import com.example.SistemaHospitalar.model.Validacoes;
@@ -51,15 +52,21 @@ public abstract class Atendimento {
 	public abstract boolean estaAtivo();
 
 	/**
-	 * Valida o atendimento, confere a disponibilidade do profissional e o vincula
-	 * ao paciente e ao profissional. Deve ser chamado no final do construtor das
-	 * classes concretas, depois que todos os seus atributos foram definidos.
+	 * Valida o atendimento, confere a disponibilidade do paciente e do
+	 * profissional e os vincula ao atendimento. Deve ser chamado no final do
+	 * construtor das classes concretas, depois que todos os seus atributos foram
+	 * definidos. A indisponibilidade de horário é sinalizada com
+	 * {@link AtendimentoIndisponivelException}.
 	 */
 	protected final void registrar() {
 		validar();
+		if (!paciente.estaDisponivel(data, horario)) {
+			throw new AtendimentoIndisponivelException("O paciente " + paciente.getNome()
+					+ " já possui atendimento em " + data + " às " + horario + ".");
+		}
 		if (profissional != null) {
 			if (!profissional.estaDisponivel(data, horario)) {
-				throw new RegraDeNegocioException("O profissional " + profissional.getNome()
+				throw new AtendimentoIndisponivelException("O profissional " + profissional.getNome()
 						+ " já possui atendimento em " + data + " às " + horario + ".");
 			}
 			profissional.vincularAtendimento(this);
