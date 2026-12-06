@@ -18,34 +18,71 @@
             <p>Preencha as informações para agendar um atendimento.</p>
         </header>
 
+        <div id="mensagem" role="status"></div>
+
         <form>
             <section>
                 <h2>Dados do atendimento</h2>
+
+                <label for="tipo">
+                    Tipo de atendimento
+                    <select id="tipo" name="tipo">
+                        <option value="">Selecione</option>
+                        <option value="ROTINA">Consulta de rotina</option>
+                        <option value="ESPECIALIZADA">Consulta especializada</option>
+                        <option value="EMERGENCIA">Atendimento de emergência</option>
+                        <option value="CIRURGICO">Procedimento cirúrgico</option>
+                    </select>
+                </label>
 
                 <label for="paciente">
                     Paciente
                     <select id="paciente" name="paciente">
                         <option value="">Selecione o paciente</option>
-                        <option value="1">Ana Souza</option>
                     </select>
                 </label>
 
                 <div class="campos">
-                    <label for="especialidade">
+                    <label id="rotuloEspecialidade" for="especialidade" hidden>
                         Especialidade
                         <select id="especialidade" name="especialidade">
                             <option value="">Selecione</option>
-                            <option>Clínica geral</option>
-                            <option>Cardiologia</option>
+                            <option value="CARDIOLOGIA">Cardiologia</option>
+                            <option value="NEUROLOGIA">Neurologia</option>
+                            <option value="ORTOPEDIA">Ortopedia</option>
+                            <option value="PEDIATRIA">Pediatria</option>
+                            <option value="DERMATOLOGIA">Dermatologia</option>
+                            <option value="GINECOLOGIA">Ginecologia</option>
+                            <option value="OFTALMOLOGIA">Oftalmologia</option>
+                            <option value="UROLOGIA">Urologia</option>
                         </select>
                     </label>
 
-                    <label for="profissional">
+                    <label id="rotuloProfissional" for="profissional" hidden>
                         Profissional responsável
                         <select id="profissional" name="profissional">
                             <option value="">Selecione</option>
-                            <option value="1">Dra. Mariana Costa</option>
-                            <option value="2">Dr. Pedro Lima</option>
+                        </select>
+                    </label>
+
+                    <label id="rotuloPrioridade" for="prioridade" hidden>
+                        Prioridade
+                        <select id="prioridade" name="prioridade">
+                            <option value="">Selecione</option>
+                            <option value="BAIXA">Baixa</option>
+                            <option value="MODERADA">Moderada</option>
+                            <option value="ALTA">Alta</option>
+                            <option value="CRITICA">Crítica</option>
+                        </select>
+                    </label>
+
+                    <label id="rotuloTipoCirurgia" for="tipoCirurgia" hidden>
+                        Tipo de cirurgia
+                        <select id="tipoCirurgia" name="tipoCirurgia">
+                            <option value="">Selecione</option>
+                            <option value="ELETIVA">Eletiva</option>
+                            <option value="URGENTE">Urgente</option>
+                            <option value="EMERGENCIAL">Emergencial</option>
                         </select>
                     </label>
                 </div>
@@ -66,7 +103,17 @@
             <section>
                 <h2>Informações adicionais</h2>
 
-                <label for="motivo">
+                <label id="rotuloDescricao" for="descricao" hidden>
+                    Descrição do procedimento
+                    <input
+                        type="text"
+                        id="descricao"
+                        name="descricao"
+                        placeholder="Ex.: apendicectomia"
+                    >
+                </label>
+
+                <label id="rotuloMotivo" for="motivo" hidden>
                     Motivo da consulta
                     <input
                         type="text"
@@ -76,22 +123,258 @@
                     >
                 </label>
 
-                <label for="observacoes">
-                    Observações
+                <label id="rotuloObsPreOp" for="observacoesPreOperatorias" hidden>
+                    Observações pré-operatórias
                     <textarea
-                        id="observacoes"
-                        name="observacoes"
+                        id="observacoesPreOperatorias"
+                        name="observacoesPreOperatorias"
                         rows="4"
-                        placeholder="Informe detalhes sobre o atendimento"
+                        placeholder="Informe detalhes pré-operatórios"
                     ></textarea>
                 </label>
             </section>
 
             <footer class="acoes">
-                <button class="cancelar" type="button">Cancelar</button>
-                <button type="button">Agendar consulta</button>
+                <button class="cancelar" id="cancelar" type="button">Cancelar</button>
+                <button id="agendar" type="button">Agendar consulta</button>
             </footer>
         </form>
     </main>
+
+    <script src="../js/api.js"></script>
+    <script>
+    (function () {
+        var profissionais = [];
+
+        // Campos condicionais por tipo de atendimento.
+        var VISIBILIDADE = {
+            ROTINA:        ["rotuloProfissional", "rotuloMotivo"],
+            ESPECIALIZADA: ["rotuloEspecialidade", "rotuloProfissional", "rotuloMotivo"],
+            EMERGENCIA:    ["rotuloPrioridade", "rotuloMotivo"],
+            CIRURGICO:     ["rotuloProfissional", "rotuloTipoCirurgia", "rotuloDescricao", "rotuloObsPreOp"]
+        };
+
+        var TODOS_ROTULOS = [
+            "rotuloEspecialidade", "rotuloProfissional", "rotuloPrioridade",
+            "rotuloTipoCirurgia", "rotuloDescricao", "rotuloMotivo", "rotuloObsPreOp"
+        ];
+
+        // Mapeia o campo (id do input/select) ao seu rótulo, para limpar ao esconder.
+        var CAMPO_DO_ROTULO = {
+            rotuloEspecialidade: "especialidade",
+            rotuloProfissional: "profissional",
+            rotuloPrioridade: "prioridade",
+            rotuloTipoCirurgia: "tipoCirurgia",
+            rotuloDescricao: "descricao",
+            rotuloMotivo: "motivo",
+            rotuloObsPreOp: "observacoesPreOperatorias"
+        };
+
+        var CATEGORIA_POR_TIPO = {
+            ROTINA: "CLINICO_GERAL",
+            ESPECIALIZADA: "ESPECIALISTA",
+            CIRURGICO: "CIRURGIAO"
+        };
+
+        function el(id) {
+            return document.getElementById(id);
+        }
+
+        function texto(id) {
+            var campo = el(id);
+            if (!campo) {
+                return null;
+            }
+            var v = campo.value.trim();
+            return v === "" ? null : v;
+        }
+
+        function numeroId(id) {
+            var v = texto(id);
+            return v === null ? null : Number(v);
+        }
+
+        function resetarProfissional() {
+            var select = el("profissional");
+            select.innerHTML = "";
+            var vazia = document.createElement("option");
+            vazia.value = "";
+            vazia.textContent = "Selecione";
+            select.appendChild(vazia);
+        }
+
+        function filtrarProfissionais() {
+            var tipo = el("tipo").value;
+            var categoria = CATEGORIA_POR_TIPO[tipo];
+            resetarProfissional();
+            if (!categoria) {
+                return;
+            }
+
+            var especialidadeEscolhida = el("especialidade").value;
+            var lista = profissionais.filter(function (p) {
+                if (p.categoria !== categoria) {
+                    return false;
+                }
+                if (tipo === "ESPECIALIZADA" && especialidadeEscolhida) {
+                    return p.especialidade === especialidadeEscolhida;
+                }
+                return true;
+            });
+
+            lista.forEach(function (p) {
+                var opcao = document.createElement("option");
+                opcao.value = String(p.id);
+                opcao.textContent = p.categoria === "ESPECIALISTA"
+                    ? p.nome + " (" + p.especialidade + ")"
+                    : p.nome;
+                el("profissional").appendChild(opcao);
+            });
+
+            if (lista.length === 0) {
+                var nome = { CLINICO_GERAL: "clínico geral", ESPECIALISTA: "especialista", CIRURGIAO: "cirurgião" }[categoria];
+                mostrarMensagem("erro", "Nenhum " + nome + " cadastrado");
+            }
+        }
+
+        function dataLocalHoje() {
+            var d = new Date();
+            var ano = d.getFullYear();
+            var mes = String(d.getMonth() + 1).padStart(2, "0");
+            var dia = String(d.getDate()).padStart(2, "0");
+            return ano + "-" + mes + "-" + dia;
+        }
+
+        function horaLocalAgora() {
+            var d = new Date();
+            var h = String(d.getHours()).padStart(2, "0");
+            var m = String(d.getMinutes()).padStart(2, "0");
+            return h + ":" + m;
+        }
+
+        function aplicarVisibilidade() {
+            var tipo = el("tipo").value;
+            var visiveis = VISIBILIDADE[tipo] || [];
+
+            TODOS_ROTULOS.forEach(function (rotulo) {
+                var mostrar = visiveis.indexOf(rotulo) !== -1;
+                el(rotulo).hidden = !mostrar;
+                if (!mostrar) {
+                    el(CAMPO_DO_ROTULO[rotulo]).value = "";
+                }
+            });
+
+            if (tipo === "EMERGENCIA") {
+                if (!el("data").value) {
+                    el("data").value = dataLocalHoje();
+                }
+                if (!el("horario").value) {
+                    el("horario").value = horaLocalAgora();
+                }
+            }
+
+            filtrarProfissionais();
+        }
+
+        function limparFormulario() {
+            el("tipo").value = "";
+            el("paciente").value = "";
+            el("data").value = "";
+            el("horario").value = "";
+            el("especialidade").value = "";
+            el("prioridade").value = "";
+            el("tipoCirurgia").value = "";
+            el("descricao").value = "";
+            el("motivo").value = "";
+            el("observacoesPreOperatorias").value = "";
+            aplicarVisibilidade();
+        }
+
+        function montarCorpo() {
+            var tipo = el("tipo").value;
+            var data = el("data").value.trim();
+            var horario = el("horario").value.trim();
+            var dataHora = (data && horario) ? data + "T" + horario : null;
+
+            var corpo = {
+                tipo: tipo || null,
+                pacienteId: numeroId("paciente"),
+                dataHora: dataHora
+            };
+
+            if (tipo === "ROTINA") {
+                corpo.profissionalId = numeroId("profissional");
+                corpo.motivo = texto("motivo");
+            } else if (tipo === "ESPECIALIZADA") {
+                corpo.profissionalId = numeroId("profissional");
+                corpo.especialidade = texto("especialidade");
+                corpo.motivo = texto("motivo");
+            } else if (tipo === "EMERGENCIA") {
+                corpo.prioridade = texto("prioridade");
+                corpo.motivo = texto("motivo");
+            } else if (tipo === "CIRURGICO") {
+                corpo.profissionalId = numeroId("profissional");
+                corpo.descricao = texto("descricao");
+                corpo.tipoCirurgia = texto("tipoCirurgia");
+                corpo.observacoesPreOperatorias = texto("observacoesPreOperatorias");
+            }
+
+            return corpo;
+        }
+
+        el("tipo").addEventListener("change", function () {
+            limparMensagem();
+            aplicarVisibilidade();
+        });
+
+        el("especialidade").addEventListener("change", function () {
+            if (el("tipo").value === "ESPECIALIZADA") {
+                filtrarProfissionais();
+            }
+        });
+
+        el("agendar").addEventListener("click", async function () {
+            var botao = this;
+            limparMensagem();
+
+            botao.disabled = true;
+            try {
+                var consulta = await api("POST", "/consultas", montarCorpo());
+                mostrarMensagem("sucesso", "Atendimento agendado (id " + consulta.id + ", situação " + consulta.situacao + ")");
+                limparFormulario();
+            } catch (e) {
+                mostrarMensagem("erro", e.message);
+            } finally {
+                botao.disabled = false;
+            }
+        });
+
+        el("cancelar").addEventListener("click", function () {
+            limparFormulario();
+            limparMensagem();
+        });
+
+        async function iniciar() {
+            try {
+                var resultados = await Promise.all([
+                    api("GET", "/pacientes"),
+                    api("GET", "/profissionais")
+                ]);
+                (resultados[0] || []).forEach(function (p) {
+                    var opcao = document.createElement("option");
+                    opcao.value = String(p.id);
+                    opcao.textContent = p.nome;
+                    el("paciente").appendChild(opcao);
+                });
+                profissionais = resultados[1] || [];
+            } catch (e) {
+                mostrarMensagem("erro", e.message);
+            }
+            aplicarVisibilidade();
+        }
+
+        iniciar();
+    })();
+    </script>
 </body>
 </html>

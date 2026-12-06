@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Atendimentos
+  </title>
+  <link href="../css/styles.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="pagina">
+   <a class="voltar" href="../index.html">
+    ← Voltar ao menu
+   </a>
+   <h1>
+    Atendimentos
+   </h1>
+   <div id="mensagem" role="status"></div>
+
+   <form id="filtros">
+    <div class="campos">
+     <label>
+      Tipo
+      <select id="filtroTipo" name="filtroTipo">
+       <option value="">Todos</option>
+       <option value="ROTINA">Consulta de rotina</option>
+       <option value="ESPECIALIZADA">Consulta especializada</option>
+       <option value="EMERGENCIA">Atendimento de emergência</option>
+       <option value="CIRURGICO">Procedimento cirúrgico</option>
+      </select>
+     </label>
+     <label>
+      Situação
+      <select id="filtroSituacao" name="filtroSituacao">
+       <option value="">Todas</option>
+       <optgroup label="Rotina / Especializada">
+        <option value="AGENDADA">Agendada</option>
+        <option value="CONFIRMADA">Confirmada</option>
+        <option value="EM_ATENDIMENTO">Em atendimento</option>
+        <option value="CONCLUIDA">Concluída</option>
+        <option value="CANCELADA">Cancelada</option>
+        <option value="NAO_COMPARECEU">Não compareceu</option>
+       </optgroup>
+       <optgroup label="Emergência">
+        <option value="AGUARDANDO_AVALIACAO">Aguardando avaliação</option>
+        <option value="EM_ATENDIMENTO">Em atendimento</option>
+        <option value="CONCLUIDO">Concluído</option>
+       </optgroup>
+       <optgroup label="Cirúrgico">
+        <option value="AGENDADO">Agendado</option>
+        <option value="EM_ANDAMENTO">Em andamento</option>
+        <option value="CONCLUIDO">Concluído</option>
+        <option value="CANCELADO">Cancelado</option>
+       </optgroup>
+      </select>
+     </label>
+     <label>
+      Paciente
+      <select id="filtroPaciente" name="filtroPaciente">
+       <option value="">Todos</option>
+      </select>
+     </label>
+     <label>
+      Profissional
+      <select id="filtroProfissional" name="filtroProfissional">
+       <option value="">Todos</option>
+      </select>
+     </label>
+    </div>
+    <div class="acoes">
+     <button id="filtrar" type="button">Filtrar</button>
+     <button class="cancelar" id="limpar" type="button">Limpar</button>
+    </div>
+   </form>
+
+   <label>
+    Médico para iniciar emergência
+    <select id="medicoEmergencia" name="medicoEmergencia">
+     <option value="">Selecione o médico</option>
+    </select>
+   </label>
+
+   <table id="tabelaAtendimentos">
+    <thead>
+     <tr>
+      <th>Id</th>
+      <th>Tipo</th>
+      <th>Paciente</th>
+      <th>Profissional</th>
+      <th>Data/hora</th>
+      <th>Situação</th>
+      <th>Detalhe</th>
+      <th>Ações</th>
+     </tr>
+    </thead>
+    <tbody id="corpoAtendimentos"></tbody>
+   </table>
+   <p id="semAtendimentos" hidden>
+    Nenhum atendimento encontrado.
+   </p>
+  </div>
+  <script src="../js/api.js"></script>
+  <script src="../js/atendimentos.js"></script>
+ </body>
+</html>

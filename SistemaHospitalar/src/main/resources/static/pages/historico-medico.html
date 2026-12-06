@@ -18,71 +18,72 @@
             <p>Consulte os atendimentos e as informações do paciente.</p>
         </header>
 
+        <div id="mensagem" role="status"></div>
+
         <form class="busca">
             <label for="paciente">
                 Paciente
                 <select id="paciente" name="paciente">
-                    <option value="1">Ana Souza</option>
+                    <option value="">Selecione o paciente</option>
                 </select>
             </label>
 
-            <button type="button">Consultar histórico</button>
+            <button id="consultar" type="button">Consultar histórico</button>
         </form>
 
-        <p class="aviso">Dados fictícios para demonstração.</p>
-
-        <section class="dados-paciente">
+        <section class="dados-paciente" hidden>
             <h2>Dados do paciente</h2>
 
             <dl class="dados">
                 <div>
                     <dt>Nome</dt>
-                    <dd>Ana Souza</dd>
+                    <dd id="dadoNome"></dd>
                 </div>
                 <div>
                     <dt>Data de nascimento</dt>
-                    <dd>15/03/1998</dd>
+                    <dd id="dadoNascimento"></dd>
                 </div>
                 <div>
-                    <dt>Alergias</dt>
-                    <dd>Nenhuma relatada</dd>
+                    <dt>CPF</dt>
+                    <dd id="dadoCpf"></dd>
+                </div>
+                <div>
+                    <dt>Telefone</dt>
+                    <dd id="dadoTelefone"></dd>
+                </div>
+                <div>
+                    <dt>E-mail</dt>
+                    <dd id="dadoEmail"></dd>
+                </div>
+                <div>
+                    <dt>Endereço</dt>
+                    <dd id="dadoEndereco"></dd>
                 </div>
             </dl>
         </section>
 
-        <section class="secao">
-            <h2>Consultas realizadas</h2>
+        <section class="secao" hidden>
+            <h2>Atendimentos</h2>
 
             <div class="tabela" tabindex="0"
-                 role="region" aria-label="Consultas realizadas">
+                 role="region" aria-label="Atendimentos">
                 <table>
                     <thead>
                         <tr>
                             <th scope="col">Data</th>
+                            <th scope="col">Tipo</th>
                             <th scope="col">Profissional</th>
-                            <th scope="col">Especialidade</th>
-                            <th scope="col">Registro</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col">Detalhe</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td>20/08/2026</td>
-                            <td>Dra. Mariana Costa</td>
-                            <td>Clínica geral</td>
-                            <td>Consulta de rotina e solicitação de exames.</td>
-                        </tr>
-                        <tr>
-                            <td>10/09/2026</td>
-                            <td>Dr. Pedro Lima</td>
-                            <td>Cardiologia</td>
-                            <td>Avaliação dos exames e acompanhamento.</td>
-                        </tr>
-                    </tbody>
+                    <tbody id="corpoAtendimentos"></tbody>
                 </table>
             </div>
+            <p id="semAtendimentos" hidden>Nenhum registro.</p>
         </section>
 
-        <section class="secao">
+        <section class="secao" hidden>
             <h2>Internações realizadas</h2>
 
             <div class="tabela" tabindex="0"
@@ -93,44 +94,25 @@
                             <th scope="col">Entrada</th>
                             <th scope="col">Alta</th>
                             <th scope="col">Quarto</th>
-                            <th scope="col">Motivo</th>
+                            <th scope="col">Observações</th>
                             <th scope="col">Responsável</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td>05/07/2026</td>
-                            <td>07/07/2026</td>
-                            <td>102</td>
-                            <td>Observação clínica</td>
-                            <td>Dra. Mariana Costa</td>
-                        </tr>
-                    </tbody>
+                    <tbody id="corpoInternacoes"></tbody>
                 </table>
             </div>
+            <p id="semInternacoes" hidden>Nenhum registro.</p>
         </section>
 
-        <section class="secao">
+        <section class="secao" hidden>
             <h2>Informações relevantes dos atendimentos</h2>
 
-            <article class="registro">
-                <time datetime="2026-09-10">10/09/2026</time>
-                <h3>Dr. Pedro Lima</h3>
-                <p>
-                    Exames apresentados foram anexados ao prontuário.
-                    Retorno indicado para acompanhamento.
-                </p>
-            </article>
-
-            <article class="registro">
-                <time datetime="2026-08-20">20/08/2026</time>
-                <h3>Dra. Mariana Costa</h3>
-                <p>
-                    Paciente relata não utilizar medicamentos contínuos.
-                    Informações registradas durante a consulta.
-                </p>
-            </article>
+            <div id="listaRelevantes"></div>
+            <p id="semRelevantes" hidden>Nenhum registro.</p>
         </section>
     </main>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/historico-medico.js"></script>
 </body>
 </html>

@@ -22,45 +22,99 @@
      Cadastro de Quarto
     </h1>
     <p>
-     Registre os quartos disponíveis na unidade hospitalar e mantenha a
-     situação de ocupação sempre atualizada.
+     Registre os quartos disponíveis na unidade hospitalar. A situação de
+     ocupação é calculada automaticamente pelo sistema.
     </p>
    </div>
+   <div id="mensagem" role="status"></div>
    <form>
     <div class="campos">
      <label>
       Número de identificação
-      <input placeholder="Ex.: 101" type="number"/>
+      <input id="numero" name="numero" placeholder="Ex.: 101" type="number"/>
      </label>
      <label>
       Andar
-      <input placeholder="Ex.: 1" type="number"/>
+      <input id="andar" name="andar" placeholder="Ex.: 1" type="number"/>
      </label>
      <label>
       Capacidade máxima de pacientes
-      <input placeholder="Ex.: 2" type="number"/>
+      <input id="capacidadeMaxima" name="capacidadeMaxima" placeholder="Ex.: 2" type="number"/>
      </label>
      <label>
-      Situação atual
-      <select>
-       <option>
-        Disponível
-       </option>
-       <option>
-        Ocupado
-       </option>
+      Tipo de quarto
+      <select id="tipo" name="tipo">
+       <option value="">Selecione</option>
+       <option value="INDIVIDUAL">Individual</option>
+       <option value="ENFERMARIA">Enfermaria</option>
+       <option value="UTI">UTI</option>
+       <option value="ISOLAMENTO">Isolamento</option>
       </select>
      </label>
     </div>
     <div class="acoes">
-     <button class="cancelar" type="button">
+     <button class="cancelar" id="cancelar" type="button">
       Cancelar
      </button>
-     <button type="button">
+     <button id="salvar" type="button">
       Salvar
      </button>
     </div>
    </form>
   </div>
+  <script src="../js/api.js"></script>
+  <script>
+   (function () {
+     var campos = ["numero", "andar", "capacidadeMaxima", "tipo"];
+
+     function el(id) {
+       return document.getElementById(id);
+     }
+
+     function numero(id) {
+       var v = el(id).value.trim();
+       return v === "" ? null : Number(v);
+     }
+
+     function texto(id) {
+       var v = el(id).value.trim();
+       return v === "" ? null : v;
+     }
+
+     function limparFormulario() {
+       campos.forEach(function (id) {
+         el(id).value = "";
+       });
+     }
+
+     el("salvar").addEventListener("click", async function () {
+       var botao = this;
+       limparMensagem();
+
+       var corpo = {
+         numero: numero("numero"),
+         andar: numero("andar"),
+         capacidadeMaxima: numero("capacidadeMaxima"),
+         tipo: texto("tipo")
+       };
+
+       botao.disabled = true;
+       try {
+         var quarto = await api("POST", "/quartos", corpo);
+         mostrarMensagem("sucesso", "Quarto cadastrado (id " + quarto.id + ")");
+         limparFormulario();
+       } catch (e) {
+         mostrarMensagem("erro", e.message);
+       } finally {
+         botao.disabled = false;
+       }
+     });
+
+     el("cancelar").addEventListener("click", function () {
+       limparFormulario();
+       limparMensagem();
+     });
+   })();
+  </script>
  </body>
 </html>

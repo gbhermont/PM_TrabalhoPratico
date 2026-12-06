@@ -17,56 +17,263 @@
    <h1>
     Registro de Internação
    </h1>
+   <div id="mensagem" role="status"></div>
    <form>
     <label>
      Paciente
-     <select>
-      <option>
-       Selecione o paciente
-      </option>
+     <select id="pacienteId" name="pacienteId">
+      <option value="">Selecione o paciente</option>
      </select>
     </label>
     <label>
      Profissional responsável
-     <select>
-      <option>
-       Selecione o profissional
-      </option>
+     <select id="profissionalId" name="profissionalId">
+      <option value="">Selecione o profissional</option>
      </select>
     </label>
     <label>
      Quarto
-     <select>
-      <option>
-       Selecione o quarto
-      </option>
+     <select id="quartoId" name="quartoId">
+      <option value="">Selecione o quarto</option>
      </select>
     </label>
     <label>
      Data de entrada
-     <input placeholder="" type="date"/>
+     <input id="dataEntrada" name="dataEntrada" placeholder="" type="date"/>
     </label>
     <label>
      Data prevista de alta
-     <input placeholder="" type="date"/>
-    </label>
-    <label>
-     Data efetiva de alta
-     <input placeholder="" type="date"/>
+     <input id="dataPrevistaAlta" name="dataPrevistaAlta" placeholder="" type="date"/>
     </label>
     <label>
      Observações
-     <textarea placeholder="" rows="3"></textarea>
+     <textarea id="observacoes" name="observacoes" placeholder="" rows="3"></textarea>
     </label>
     <div class="acoes">
-     <button type="button">
+     <button id="internar" type="button">
       Internar
      </button>
-     <button class="cancelar" type="button">
+     <button class="cancelar" id="cancelar" type="button">
       Cancelar
      </button>
     </div>
    </form>
+   <h2>
+    Internações ativas
+   </h2>
+   <table id="tabelaInternacoes">
+    <thead>
+     <tr>
+      <th>Paciente</th>
+      <th>Quarto</th>
+      <th>Entrada</th>
+      <th>Alta prevista</th>
+      <th>Ação</th>
+     </tr>
+    </thead>
+    <tbody id="corpoInternacoes"></tbody>
+   </table>
+   <p id="semInternacoes" hidden>
+    Nenhuma internação ativa.
+   </p>
   </div>
+  <script src="../js/api.js"></script>
+  <script>
+   (function () {
+     var CATEGORIAS = {
+       CLINICO_GERAL: "Médico clínico geral",
+       ESPECIALISTA: "Médico especialista",
+       CIRURGIAO: "Cirurgião"
+     };
+
+     function el(id) {
+       return document.getElementById(id);
+     }
+
+     function texto(id) {
+       var v = el(id).value.trim();
+       return v === "" ? null : v;
+     }
+
+     function numeroId(id) {
+       var v = el(id).value.trim();
+       return v === "" ? null : Number(v);
+     }
+
+     function formatarData(iso) {
+       if (!iso) {
+         return "—";
+       }
+       var p = String(iso).split("-");
+       if (p.length !== 3) {
+         return iso;
+       }
+       return p[2] + "/" + p[1] + "/" + p[0];
+     }
+
+     function resetarSelect(id, textoVazio) {
+       var select = el(id);
+       select.innerHTML = "";
+       var opcao = document.createElement("option");
+       opcao.value = "";
+       opcao.textContent = textoVazio;
+       select.appendChild(opcao);
+     }
+
+     function adicionarOpcao(id, valor, rotulo) {
+       var opcao = document.createElement("option");
+       opcao.value = String(valor);
+       opcao.textContent = rotulo;
+       el(id).appendChild(opcao);
+     }
+
+     async function carregarPacientes() {
+       resetarSelect("pacienteId", "Selecione o paciente");
+       var lista = await api("GET", "/pacientes");
+       (lista || []).forEach(function (p) {
+         adicionarOpcao("pacienteId", p.id, p.nome);
+       });
+       return (lista || []).length;
+     }
+
+     async function carregarProfissionais() {
+       resetarSelect("profissionalId", "Selecione o profissional");
+       var lista = await api("GET", "/profissionais");
+       (lista || []).forEach(function (p) {
+         var categoria = CATEGORIAS[p.categoria] || p.categoria;
+         adicionarOpcao("profissionalId", p.id, p.nome + " (" + categoria + ")");
+       });
+       return (lista || []).length;
+     }
+
+     async function carregarQuartos() {
+       resetarSelect("quartoId", "Selecione o quarto");
+       var lista = await api("GET", "/quartos?situacao=DISPONIVEL");
+       (lista || []).forEach(function (q) {
+         var rotulo = "Quarto " + q.numero + " - " + q.tipo +
+           " (" + q.vagasOcupadas + "/" + q.capacidadeMaxima + ")";
+         adicionarOpcao("quartoId", q.id, rotulo);
+       });
+       return (lista || []).length;
+     }
+
+     function criarCelula(texto) {
+       var td = document.createElement("td");
+       td.textContent = texto;
+       return td;
+     }
+
+     async function carregarInternacoes() {
+       var corpo = el("corpoInternacoes");
+       corpo.innerHTML = "";
+       var lista = await api("GET", "/internacoes");
+       var ativas = (lista || []).filter(function (i) {
+         return i.ativa === true;
+       });
+       ativas.sort(function (a, b) {
+         return a.id - b.id;
+       });
+
+       el("semInternacoes").hidden = ativas.length > 0;
+
+       ativas.forEach(function (i) {
+         var tr = document.createElement("tr");
+         tr.appendChild(criarCelula(i.pacienteNome));
+         tr.appendChild(criarCelula(i.quartoNumero));
+         tr.appendChild(criarCelula(formatarData(i.dataEntrada)));
+         tr.appendChild(criarCelula(formatarData(i.dataPrevistaAlta)));
+
+         var tdAcao = document.createElement("td");
+         var botao = document.createElement("button");
+         botao.type = "button";
+         botao.textContent = "Dar alta";
+         botao.addEventListener("click", function () {
+           darAlta(i.id, botao);
+         });
+         tdAcao.appendChild(botao);
+         tr.appendChild(tdAcao);
+
+         corpo.appendChild(tr);
+       });
+     }
+
+     async function darAlta(id, botao) {
+       limparMensagem();
+       botao.disabled = true;
+       try {
+         await api("PUT", "/internacoes/" + id + "/alta");
+         mostrarMensagem("sucesso", "Alta registrada (internação " + id + ")");
+         await carregarQuartos();
+         await carregarInternacoes();
+       } catch (e) {
+         mostrarMensagem("erro", e.message);
+         botao.disabled = false;
+       }
+     }
+
+     function limparFormulario() {
+       el("pacienteId").value = "";
+       el("profissionalId").value = "";
+       el("quartoId").value = "";
+       el("dataEntrada").value = "";
+       el("dataPrevistaAlta").value = "";
+       el("observacoes").value = "";
+     }
+
+     el("internar").addEventListener("click", async function () {
+       var botao = this;
+       limparMensagem();
+
+       var corpo = {
+         pacienteId: numeroId("pacienteId"),
+         profissionalId: numeroId("profissionalId"),
+         quartoId: numeroId("quartoId"),
+         dataEntrada: texto("dataEntrada"),
+         dataPrevistaAlta: texto("dataPrevistaAlta"),
+         observacoes: texto("observacoes")
+       };
+
+       botao.disabled = true;
+       try {
+         var internacao = await api("POST", "/internacoes", corpo);
+         mostrarMensagem("sucesso", "Internação registrada (id " + internacao.id + ")");
+         limparFormulario();
+         await carregarQuartos();
+         await carregarInternacoes();
+       } catch (e) {
+         mostrarMensagem("erro", e.message);
+       } finally {
+         botao.disabled = false;
+       }
+     });
+
+     el("cancelar").addEventListener("click", function () {
+       limparFormulario();
+       limparMensagem();
+     });
+
+     async function iniciar() {
+       try {
+         var totais = await Promise.all([
+           carregarPacientes(),
+           carregarProfissionais(),
+           carregarQuartos(),
+           carregarInternacoes()
+         ]);
+         var faltando = [];
+         if (totais[0] === 0) { faltando.push("Nenhum paciente cadastrado"); }
+         if (totais[1] === 0) { faltando.push("Nenhum profissional cadastrado"); }
+         if (totais[2] === 0) { faltando.push("Nenhum quarto disponível"); }
+         if (faltando.length) {
+           mostrarMensagem("erro", faltando.join("; "));
+         }
+       } catch (e) {
+         mostrarMensagem("erro", e.message);
+       }
+     }
+
+     iniciar();
+   })();
+  </script>
  </body>
 </html>
