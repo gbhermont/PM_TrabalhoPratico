@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,6 +32,7 @@ import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaRotina;
 import com.example.SistemaHospitalar.model.atendimento.ProcedimentoCirurgico;
 import com.example.SistemaHospitalar.model.enums.Especialidade;
+import com.example.SistemaHospitalar.model.enums.Prioridade;
 import com.example.SistemaHospitalar.model.enums.SituacaoConsulta;
 import com.example.SistemaHospitalar.model.enums.StatusEmergencia;
 import com.example.SistemaHospitalar.model.enums.StatusProcedimento;
@@ -41,6 +43,7 @@ import com.example.SistemaHospitalar.repository.AtendimentoRepository;
 import com.example.SistemaHospitalar.repository.PacienteRepository;
 import com.example.SistemaHospitalar.repository.ProfissionalSaudeRepository;
 import com.example.SistemaHospitalar.repository.SalaCirurgicaRepository;
+import com.example.SistemaHospitalar.util.Filtros;
 
 /**
  * Orquestra os atendimentos das quatro modalidades. As regras (validação da
@@ -105,11 +108,32 @@ public class AtendimentoService {
 			base = atendimentoRepository.listarTodos();
 		}
 
-		return base.stream()
-				.filter(a -> tipoFiltro == null || tipoDe(a) == tipoFiltro)
-				.filter(a -> profissional == null || profissional.equals(a.getProfissional()))
-				.filter(a -> situacaoFiltro == null || situacaoDe(a).equals(situacaoFiltro))
-				.sorted(Comparator.comparing(Atendimento::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+		Predicate<Atendimento> filtro = Filtros.<Atendimento>aceitarTodos()
+				.and(a -> tipoFiltro == null || tipoDe(a) == tipoFiltro)
+				.and(a -> profissional == null || profissional.equals(a.getProfissional()))
+				.and(a -> situacaoFiltro == null || situacaoDe(a).equals(situacaoFiltro));
+		Comparator<Atendimento> porId =
+				Comparator.comparing(Atendimento::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
+		return Filtros.filtrar(base, filtro, porId).stream()
+				.map(this::paraResponse)
+				.toList();
+	}
+
+	/**
+	 * Fila de emergência: apenas atendimentos de emergência, ordenados pela
+	 * prioridade em ordem decrescente ({@link Prioridade#getNivel()}), para que os
+	 * casos mais urgentes apareçam primeiro. Entre prioridades iguais, mantém a
+	 * ordem de chegada (pelo id).
+	 */
+	public List<AtendimentoResponse> filaEmergencia() {
+		Predicate<Atendimento> somenteEmergencias = AtendimentoEmergencia.class::isInstance;
+		Comparator<Atendimento> porPrioridadeDesc = Comparator
+				.comparingInt((Atendimento a) -> ((AtendimentoEmergencia) a).getPrioridade().getNivel())
+				.reversed()
+				.thenComparing(Atendimento::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
+		return Filtros.filtrar(atendimentoRepository.listarTodos(), somenteEmergencias, porPrioridadeDesc).stream()
 				.map(this::paraResponse)
 				.toList();
 	}
@@ -260,7 +284,8 @@ public class AtendimentoService {
 		}
 	}
 
-	private static TipoAtendimento tipoDe(Atendimento a) {
+	/** Modalidade do atendimento; visível no pacote para reuso pelos indicadores (item 17). */
+	static TipoAtendimento tipoDe(Atendimento a) {
 		if (a instanceof ConsultaRotina) {
 			return TipoAtendimento.ROTINA;
 		}

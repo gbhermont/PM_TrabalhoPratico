@@ -522,4 +522,44 @@ class AtendimentoServiceTest {
 		assertThatThrownBy(() -> service.encaminhar(1L, new EncaminhamentoRequest(Especialidade.CARDIOLOGIA)))
 				.isInstanceOf(RegraDeNegocioException.class).hasMessageContaining("Nenhum especialista");
 	}
+
+	// ---------- fila de emergência (item 16) ----------
+
+	private AtendimentoEmergencia emergenciaExistente(Long id, Prioridade prioridade, LocalTime horario) {
+		AtendimentoEmergencia e = new AtendimentoEmergencia(paciente, prioridade, "Emergência",
+				LocalDate.of(2026, 11, 10), horario);
+		e.setId(id);
+		return e;
+	}
+
+	@Test
+	void filaEmergenciaIgnoraOutrosTiposEOrdenaPorPrioridadeDesc() {
+		ConsultaRotina rotina = rotinaExistente(1L, LocalTime.of(8, 0));
+		AtendimentoEmergencia baixa = emergenciaExistente(2L, Prioridade.BAIXA, LocalTime.of(9, 0));
+		AtendimentoEmergencia critica = emergenciaExistente(3L, Prioridade.CRITICA, LocalTime.of(10, 0));
+		AtendimentoEmergencia alta = emergenciaExistente(4L, Prioridade.ALTA, LocalTime.of(11, 0));
+		when(atendimentoRepository.listarTodos()).thenReturn(List.of(rotina, baixa, critica, alta));
+
+		List<AtendimentoResponse> fila = service.filaEmergencia();
+
+		assertThat(fila).extracting(AtendimentoResponse::id).containsExactly(3L, 4L, 2L);
+		assertThat(fila).extracting(AtendimentoResponse::tipo)
+				.containsOnly(TipoAtendimento.EMERGENCIA);
+	}
+
+	@Test
+	void filaEmergenciaDesempataPorId() {
+		AtendimentoEmergencia alta1 = emergenciaExistente(5L, Prioridade.ALTA, LocalTime.of(9, 0));
+		AtendimentoEmergencia alta2 = emergenciaExistente(2L, Prioridade.ALTA, LocalTime.of(10, 0));
+		when(atendimentoRepository.listarTodos()).thenReturn(List.of(alta1, alta2));
+
+		assertThat(service.filaEmergencia()).extracting(AtendimentoResponse::id).containsExactly(2L, 5L);
+	}
+
+	@Test
+	void filaEmergenciaVaziaQuandoNaoHaEmergencias() {
+		when(atendimentoRepository.listarTodos()).thenReturn(List.of(rotinaExistente(1L, LocalTime.of(9, 0))));
+
+		assertThat(service.filaEmergencia()).isEmpty();
+	}
 }

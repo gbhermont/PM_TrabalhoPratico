@@ -131,6 +131,16 @@ class AtendimentoControllerTest {
 	}
 
 	@Test
+	void getFilaEmergenciaRetorna200() throws Exception {
+		when(service.filaEmergencia()).thenReturn(List.of(resp(3L, "AGUARDANDO_AVALIACAO"), resp(4L, "EM_ATENDIMENTO")));
+
+		mockMvc.perform(get("/consultas/emergencias"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(2))
+				.andExpect(jsonPath("$[0].id").value(3));
+	}
+
+	@Test
 	void getPorIdRetorna200() throws Exception {
 		when(service.buscar(1L)).thenReturn(resp(1L, "AGENDADA"));
 

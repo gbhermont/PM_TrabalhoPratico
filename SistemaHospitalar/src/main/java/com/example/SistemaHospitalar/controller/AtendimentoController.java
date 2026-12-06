@@ -48,6 +48,12 @@ public class AtendimentoController {
 		return ResponseEntity.ok(service.listar(tipo, pacienteId, profissionalId, situacao));
 	}
 
+	/** Fila de emergência ordenada por prioridade (mais urgente primeiro). */
+	@GetMapping("/emergencias")
+	public ResponseEntity<List<AtendimentoResponse>> filaEmergencia() {
+		return ResponseEntity.ok(service.filaEmergencia());
+	}
+
 	@GetMapping("/{id}")
 	public ResponseEntity<AtendimentoResponse> buscar(@PathVariable Long id) {
 		return ResponseEntity.ok(service.buscar(id));

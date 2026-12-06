@@ -1,6 +1,7 @@
 package com.example.SistemaHospitalar.service;
 
 import java.util.List;
+import java.util.function.Predicate;
 
 import org.springframework.stereotype.Service;
 
@@ -12,6 +13,7 @@ import com.example.SistemaHospitalar.model.Quarto;
 import com.example.SistemaHospitalar.model.enums.SituacaoQuarto;
 import com.example.SistemaHospitalar.model.enums.TipoQuarto;
 import com.example.SistemaHospitalar.repository.QuartoRepository;
+import com.example.SistemaHospitalar.util.Filtros;
 
 @Service
 public class QuartoService {
@@ -30,9 +32,10 @@ public class QuartoService {
 	}
 
 	public List<QuartoResponse> listar(TipoQuarto tipo, SituacaoQuarto situacao) {
-		return quartoRepository.listarTodos().stream()
-				.filter(q -> tipo == null || q.getTipo() == tipo)
-				.filter(q -> situacao == null || q.getSituacao() == situacao)
+		Predicate<Quarto> filtro = Filtros.<Quarto>aceitarTodos()
+				.and(q -> tipo == null || q.getTipo() == tipo)
+				.and(q -> situacao == null || q.getSituacao() == situacao);
+		return Filtros.filtrar(quartoRepository.listarTodos(), filtro, null).stream()
 				.map(this::paraResponse)
 				.toList();
 	}
