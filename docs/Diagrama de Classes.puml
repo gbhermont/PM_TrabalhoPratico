@@ -134,6 +134,15 @@ class Internacao {
   +estaAtiva() : boolean
 }
 
+class SalaCirurgica {
+  -id : Long
+  -numero : int
+  -andar : int
+  -areaCirurgica : Especialidade
+  +estaDisponivel(data,horario) : boolean
+  +vincularProcedimento(procedimento) : void
+}
+
 Paciente "1" o-- "0..*" Atendimento : possui >
 Paciente "1" o-- "0..*" Internacao : possui >
 Paciente "1" -- "1" HistoricoMedico : gera >
@@ -142,6 +151,9 @@ Atendimento "0..*" --> "0..1" ProfissionalSaude
 Internacao "0..*" --> "1" Paciente
 Internacao "0..*" --> "1" ProfissionalSaude
 Internacao "0..*" --> "1" Quarto
+SalaCirurgica "1" o-- "0..*" ProcedimentoCirurgico : agenda >
+ProcedimentoCirurgico "0..*" --> "1" SalaCirurgica
+SalaCirurgica ..> Especialidade
 
 ' ===================== Enums =====================
 enum SituacaoConsulta { AGENDADA\nCONFIRMADA\nEM_ATENDIMENTO\nCONCLUIDA\nCANCELADA\nNAO_COMPARECEU }
@@ -169,7 +181,21 @@ Quarto ..> SituacaoQuarto
 class Validacoes <<utility>> {
   +{static} exigirNaoNulo / exigirTexto / textoOpcional / emailOpcional
 }
+class Filtros <<utility>> {
+  +{static} filtrar(origem, predicado, comparador) : List<T>
+  +{static} aceitarTodos() : Predicate<T>
+}
+
+' Exceções (todas não verificadas, derivam de RuntimeException)
 class RegraDeNegocioException <<exception>>
+class RecursoNaoEncontradoException <<exception>>
+class AtendimentoIndisponivelException <<exception>>
+class ProfissionalIncompativelException <<exception>>
+class QuartoSemVagasException <<exception>>
+
+RegraDeNegocioException <|-- AtendimentoIndisponivelException
+RegraDeNegocioException <|-- ProfissionalIncompativelException
+RegraDeNegocioException <|-- QuartoSemVagasException
 
 Validacoes ..> RegraDeNegocioException : lanca >
 Atendimento ..> Validacoes
@@ -177,5 +203,21 @@ Paciente ..> Validacoes
 Quarto ..> Validacoes
 Internacao ..> Validacoes
 ProfissionalSaude ..> Validacoes
+SalaCirurgica ..> Validacoes
+
+ProcedimentoCirurgico ..> ProfissionalIncompativelException : lanca >
+ProcedimentoCirurgico ..> AtendimentoIndisponivelException : lanca >
+Quarto ..> QuartoSemVagasException : lanca >
+
+' ===================== Servicos de apoio (item 16/17) =====================
+class IndicadorService <<service>> {
+  +consultasRealizadasNoPeriodo(inicio,fim) : long
+  +atendimentosPorModalidade() : Map<TipoAtendimento,Long>
+  +ocupacaoQuartos() : IndicadorQuartosResponse
+  +atendimentosPorProfissional() : Map<String,Long>
+}
+
+IndicadorService ..> Atendimento : agrega >
+IndicadorService ..> Quarto : agrega >
 
 @enduml
