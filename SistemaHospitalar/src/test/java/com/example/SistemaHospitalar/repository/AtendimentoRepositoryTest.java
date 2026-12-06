@@ -12,6 +12,7 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 import com.example.SistemaHospitalar.model.Paciente;
+import com.example.SistemaHospitalar.model.SalaCirurgica;
 import com.example.SistemaHospitalar.model.atendimento.Atendimento;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaRotina;
@@ -37,7 +38,8 @@ class AtendimentoRepositoryTest {
 				new ClinicoGeral("Dr. C", "CRM-1", null, null), data, LocalTime.of(9, 0), "Rotina"));
 		Atendimento cirurgia = repo.salvar(new ProcedimentoCirurgico(paciente("22222222222"),
 				new Cirurgiao("Dr. Cir", "CRM-2", null, null, Especialidade.CIRURGIA_GERAL),
-				data, LocalTime.of(10, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null));
+				data, LocalTime.of(10, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null,
+				new SalaCirurgica(1, 2, Especialidade.CIRURGIA_GERAL)));
 		assertEquals(1L, rotina.getId());
 		assertEquals(2L, cirurgia.getId());
 		assertEquals(2, repo.listarTodos().size());

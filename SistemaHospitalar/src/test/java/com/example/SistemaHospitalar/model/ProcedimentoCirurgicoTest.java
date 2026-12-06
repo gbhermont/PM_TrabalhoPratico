@@ -27,9 +27,13 @@ class ProcedimentoCirurgicoTest {
 		return new Cirurgiao("Dr. Cirurgia", "CRM-3", null, null, Especialidade.CIRURGIA_GERAL);
 	}
 
+	private SalaCirurgica sala() {
+		return new SalaCirurgica(1, 2, Especialidade.CIRURGIA_GERAL);
+	}
+
 	private ProcedimentoCirurgico procedimento(Cirurgiao c) {
 		return new ProcedimentoCirurgico(paciente(), c, data, LocalTime.of(13, 0),
-				"Apendicectomia", TipoCirurgia.ELETIVA, null);
+				"Apendicectomia", TipoCirurgia.ELETIVA, null, sala());
 	}
 
 	@Test

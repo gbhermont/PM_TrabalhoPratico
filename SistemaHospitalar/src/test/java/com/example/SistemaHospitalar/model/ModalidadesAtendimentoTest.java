@@ -9,6 +9,7 @@ import java.time.LocalTime;
 
 import org.junit.jupiter.api.Test;
 
+import com.example.SistemaHospitalar.exception.ProfissionalIncompativelException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.atendimento.AtendimentoEmergencia;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
@@ -22,6 +23,10 @@ import com.example.SistemaHospitalar.model.profissional.ClinicoGeral;
 import com.example.SistemaHospitalar.model.profissional.Especialista;
 
 class ModalidadesAtendimentoTest {
+
+	private SalaCirurgica sala() {
+		return new SalaCirurgica(1, 2, Especialidade.CIRURGIA_GERAL);
+	}
 
 	private Paciente paciente() {
 		return new Paciente("Ana Souza", "12345678901", LocalDate.of(1998, 3, 15),
@@ -57,7 +62,7 @@ class ModalidadesAtendimentoTest {
 
 	@Test
 	void consultaRotinaFalhaComProfissionalQueNaoEClinico() {
-		assertThrows(RegraDeNegocioException.class,
+		assertThrows(ProfissionalIncompativelException.class,
 				() -> new ConsultaRotina(paciente(), cardiologista(), data, LocalTime.of(9, 0), "Rotina"));
 	}
 
@@ -71,13 +76,13 @@ class ModalidadesAtendimentoTest {
 
 	@Test
 	void consultaEspecializadaFalhaComEspecialidadeIncompativel() {
-		assertThrows(RegraDeNegocioException.class, () -> new ConsultaEspecializada(paciente(), cardiologista(),
+		assertThrows(ProfissionalIncompativelException.class, () -> new ConsultaEspecializada(paciente(), cardiologista(),
 				Especialidade.NEUROLOGIA, data, LocalTime.of(10, 0), "Avaliacao"));
 	}
 
 	@Test
 	void consultaEspecializadaFalhaComClinicoGeral() {
-		assertThrows(RegraDeNegocioException.class, () -> new ConsultaEspecializada(paciente(), clinico(),
+		assertThrows(ProfissionalIncompativelException.class, () -> new ConsultaEspecializada(paciente(), clinico(),
 				Especialidade.CARDIOLOGIA, data, LocalTime.of(10, 0), "Avaliacao"));
 	}
 
@@ -113,24 +118,37 @@ class ModalidadesAtendimentoTest {
 	@Test
 	void procedimentoValidoComCirurgiao() {
 		assertDoesNotThrow(() -> new ProcedimentoCirurgico(paciente(), cirurgiao(), data, LocalTime.of(13, 0),
-				"Apendicectomia", TipoCirurgia.ELETIVA, null));
+				"Apendicectomia", TipoCirurgia.ELETIVA, null, sala()));
 	}
 
 	@Test
 	void procedimentoFalhaSemDescricao() {
 		assertThrows(RegraDeNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(),
-				data, LocalTime.of(13, 0), "  ", TipoCirurgia.ELETIVA, null));
+				data, LocalTime.of(13, 0), "  ", TipoCirurgia.ELETIVA, null, sala()));
 	}
 
 	@Test
 	void procedimentoFalhaSemTipoCirurgia() {
 		assertThrows(RegraDeNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(),
-				data, LocalTime.of(13, 0), "Apendicectomia", null, null));
+				data, LocalTime.of(13, 0), "Apendicectomia", null, null, sala()));
+	}
+
+	@Test
+	void procedimentoFalhaSemSala() {
+		assertThrows(RegraDeNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(),
+				data, LocalTime.of(13, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, null));
 	}
 
 	@Test
 	void procedimentoFalhaComProfissionalQueNaoECirurgiao() {
-		assertThrows(RegraDeNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), clinico(),
-				data, LocalTime.of(13, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null));
+		assertThrows(ProfissionalIncompativelException.class, () -> new ProcedimentoCirurgico(paciente(), clinico(),
+				data, LocalTime.of(13, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala()));
+	}
+
+	@Test
+	void procedimentoFalhaComCirurgiaoDeAreaIncompativelComASala() {
+		Cirurgiao ortopedista = new Cirurgiao("Dr. Orto", "CRM-9", null, null, Especialidade.ORTOPEDIA);
+		assertThrows(ProfissionalIncompativelException.class, () -> new ProcedimentoCirurgico(paciente(), ortopedista,
+				data, LocalTime.of(13, 0), "Artroscopia", TipoCirurgia.ELETIVA, null, sala()));
 	}
 }

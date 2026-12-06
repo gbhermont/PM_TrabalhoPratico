@@ -29,6 +29,7 @@ import com.example.SistemaHospitalar.dto.TipoAtendimento;
 import com.example.SistemaHospitalar.exception.RecursoNaoEncontradoException;
 import com.example.SistemaHospitalar.exception.RegraDeNegocioException;
 import com.example.SistemaHospitalar.model.Paciente;
+import com.example.SistemaHospitalar.model.SalaCirurgica;
 import com.example.SistemaHospitalar.model.atendimento.Atendimento;
 import com.example.SistemaHospitalar.model.atendimento.AtendimentoEmergencia;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
@@ -43,6 +44,7 @@ import com.example.SistemaHospitalar.model.profissional.Especialista;
 import com.example.SistemaHospitalar.repository.AtendimentoRepository;
 import com.example.SistemaHospitalar.repository.PacienteRepository;
 import com.example.SistemaHospitalar.repository.ProfissionalSaudeRepository;
+import com.example.SistemaHospitalar.repository.SalaCirurgicaRepository;
 
 @ExtendWith(MockitoExtension.class)
 class AtendimentoServiceTest {
@@ -53,6 +55,8 @@ class AtendimentoServiceTest {
 	private PacienteRepository pacienteRepository;
 	@Mock
 	private ProfissionalSaudeRepository profissionalRepository;
+	@Mock
+	private SalaCirurgicaRepository salaRepository;
 
 	private AtendimentoService service;
 
@@ -60,13 +64,15 @@ class AtendimentoServiceTest {
 	private ClinicoGeral clinico;
 	private Especialista cardiologista;
 	private Cirurgiao cirurgiao;
+	private SalaCirurgica sala;
 
 	private static final LocalDateTime AMANHA_9H = LocalDateTime.of(2026, 11, 10, 9, 0);
 
 	@BeforeEach
 	void setUp() {
 		Clock clock = Clock.fixed(Instant.parse("2026-11-09T15:00:00Z"), ZoneOffset.UTC);
-		service = new AtendimentoService(atendimentoRepository, pacienteRepository, profissionalRepository, clock);
+		service = new AtendimentoService(atendimentoRepository, pacienteRepository, profissionalRepository,
+				salaRepository, clock);
 
 		paciente = new Paciente("Ana", "12345678901", LocalDate.of(1990, 1, 1), null, null, null);
 		paciente.setId(1L);
@@ -76,11 +82,14 @@ class AtendimentoServiceTest {
 		cardiologista.setId(3L);
 		cirurgiao = new Cirurgiao("Dr. Cirurgião", "CRM-3", null, null, Especialidade.CIRURGIA_GERAL);
 		cirurgiao.setId(4L);
+		sala = new SalaCirurgica(1, 2, Especialidade.CIRURGIA_GERAL);
+		sala.setId(5L);
 
 		lenient().when(pacienteRepository.buscarPorId(1L)).thenReturn(Optional.of(paciente));
 		lenient().when(profissionalRepository.buscarPorId(2L)).thenReturn(Optional.of(clinico));
 		lenient().when(profissionalRepository.buscarPorId(3L)).thenReturn(Optional.of(cardiologista));
 		lenient().when(profissionalRepository.buscarPorId(4L)).thenReturn(Optional.of(cirurgiao));
+		lenient().when(salaRepository.buscarPorId(5L)).thenReturn(Optional.of(sala));
 		lenient().when(atendimentoRepository.salvar(any())).thenAnswer(inv -> {
 			Atendimento a = inv.getArgument(0);
 			if (a.getId() == null) {
@@ -92,8 +101,9 @@ class AtendimentoServiceTest {
 
 	private AtendimentoRequest request(TipoAtendimento tipo, Long profissionalId, String motivo,
 			Especialidade especialidade, Prioridade prioridade, String descricao, TipoCirurgia tipoCirurgia) {
+		Long salaId = tipo == TipoAtendimento.CIRURGICO ? 5L : null;
 		return new AtendimentoRequest(tipo, 1L, profissionalId, AMANHA_9H, motivo, especialidade, prioridade,
-				descricao, tipoCirurgia, null);
+				descricao, tipoCirurgia, null, salaId);
 	}
 
 	private AtendimentoRequest rotina() {
@@ -204,7 +214,7 @@ class AtendimentoServiceTest {
 	@Test
 	void pacienteInexistenteRetorna404() {
 		AtendimentoRequest r = new AtendimentoRequest(TipoAtendimento.ROTINA, 99L, 2L, AMANHA_9H, "Check-up",
-				null, null, null, null, null);
+				null, null, null, null, null, null);
 		when(pacienteRepository.buscarPorId(99L)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.criar(r)).isInstanceOf(RecursoNaoEncontradoException.class);
@@ -255,7 +265,7 @@ class AtendimentoServiceTest {
 				LocalDate.of(2026, 11, 10), LocalTime.of(11, 0));
 		emerg.setId(3L);
 		ProcedimentoCirurgico cirurgia = new ProcedimentoCirurgico(paciente, cirurgiao, LocalDate.of(2026, 11, 10),
-				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null);
+				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala);
 		cirurgia.setId(4L);
 		when(atendimentoRepository.listarTodos()).thenReturn(List.of(cirurgia, emerg, esp, rotina));
 	}
@@ -385,7 +395,7 @@ class AtendimentoServiceTest {
 	@Test
 	void cirurgiaConcluirSemIniciarFalha() {
 		ProcedimentoCirurgico cirurgia = new ProcedimentoCirurgico(paciente, cirurgiao, LocalDate.of(2026, 11, 10),
-				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null);
+				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala);
 		cirurgia.setId(5L);
 		when(atendimentoRepository.buscarPorId(5L)).thenReturn(Optional.of(cirurgia));
 
@@ -396,7 +406,7 @@ class AtendimentoServiceTest {
 	@Test
 	void cirurgiaIniciaEConcluiComClock() {
 		ProcedimentoCirurgico cirurgia = new ProcedimentoCirurgico(paciente, cirurgiao, LocalDate.of(2026, 11, 10),
-				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null);
+				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala);
 		cirurgia.setId(5L);
 		when(atendimentoRepository.buscarPorId(5L)).thenReturn(Optional.of(cirurgia));
 
@@ -411,7 +421,7 @@ class AtendimentoServiceTest {
 	@Test
 	void cirurgiaNaoVoltaParaAgendado() {
 		ProcedimentoCirurgico cirurgia = new ProcedimentoCirurgico(paciente, cirurgiao, LocalDate.of(2026, 11, 10),
-				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null);
+				LocalTime.of(12, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala);
 		cirurgia.setId(5L);
 		when(atendimentoRepository.buscarPorId(5L)).thenReturn(Optional.of(cirurgia));
 
