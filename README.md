@@ -18,24 +18,42 @@ Arthur Moraes Braga Araujo
 - Java 25 (`java.version` no `pom.xml`).
 - Maven, via wrapper (`mvnw` / `mvnw.cmd`).
 - Dependências de runtime: `spring-boot-starter-webmvc` (web MVC),
-  `spring-boot-starter-validation` (validação de beans) e `spring-boot-starter-thymeleaf`.
+  `spring-boot-starter-validation` (validação de beans), `spring-boot-starter-thymeleaf` e
+  `spring-boot-starter-data-mongodb` (persistência).
 - Testes com JUnit 5 (Jupiter), Mockito e MockMvc.
 - Front-end estático em HTML, CSS e JavaScript puro, sem frameworks
   (`src/main/resources/static`).
 
-Persistência: os dados ficam apenas em memória. Os repositórios estendem
-`RepositorioEmMemoria`, que guarda as entidades em um `ConcurrentHashMap`; portanto, tudo é
-perdido ao reiniciar a aplicação. Não há banco de dados configurado no `pom.xml`.
+### Persistência
+
+O armazenamento é plugável, escolhido por perfil do Spring:
+
+- **Sem perfil ativo (padrão):** os dados ficam em memória. Os repositórios usam o
+  `ArmazenamentoEmMemoria` (um `ConcurrentHashMap`), então tudo é perdido ao reiniciar. É
+  o modo usado pelos testes.
+- **Perfil `mongo`:** os dados são persistidos no MongoDB (Atlas). O domínio não é anotado;
+  uma camada de persistência separada (`repository/mongo`) traduz cada agregado para um
+  documento e reconstrói o grafo de objetos ao carregar, de modo que as regras de
+  disponibilidade continuem valendo após um reinício. Os identificadores permanecem `Long`
+  sequenciais, gerados por uma coleção de contadores.
+
+A URI de conexão (com usuário, senha e banco) **não** fica no repositório: ela é lida da
+variável de ambiente `SPRING_DATA_MONGODB_URI`. No Spring Boot 4, a propriedade de conexão
+é `spring.mongodb.uri` (ver `application-mongo.properties`).
 
 ## Como executar
 
 A partir da pasta `SistemaHospitalar/`, no PowerShell:
 
 ```powershell
-# subir a aplicação
+# subir a aplicação em memória (dados perdidos ao reiniciar)
 .\mvnw.cmd spring-boot:run
 
-# rodar os testes
+# subir a aplicação persistindo no MongoDB Atlas
+$env:SPRING_DATA_MONGODB_URI = "mongodb+srv://usuario:senha@cluster/sistema_hospitalar?retryWrites=true&w=majority"
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=mongo"
+
+# rodar os testes (sempre em memória, sem depender do banco)
 .\mvnw.cmd test
 ```
 
@@ -118,7 +136,8 @@ PM_TrabalhoPratico/
         │   │   ├── dto/           objetos de requisição e resposta
         │   │   ├── exception/     exceções e tratamento global de erros
         │   │   ├── model/         entidades, enums e regras de domínio
-        │   │   ├── repository/    repositórios em memória
+        │   │   ├── repository/    repositórios (armazenamento em memória ou MongoDB)
+        │   │   │   └── mongo/      camada de persistência MongoDB (documentos e mapeadores)
         │   │   └── service/       serviços de aplicação
         │   └── resources/static/  front-end (HTML, CSS, JavaScript)
         └── test/                  testes automatizados
