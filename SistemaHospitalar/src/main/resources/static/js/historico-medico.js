@@ -137,7 +137,6 @@
         return article;
     }
 
-    // TODO: exibir observacoesMedicas quando a API expuser.
     function renderizarRelevantes(atendimentos, internacoes) {
         var container = el("listaRelevantes");
         container.innerHTML = "";
@@ -145,8 +144,19 @@
         var registros = [];
 
         (atendimentos || []).forEach(function (a) {
+            var data = String(a.dataHora || "").split("T")[0];
+            if (a.observacoesMedicas) {
+                var titulo = "Observações da consulta - " + rotuloTipoAtendimento(a.tipo);
+                if (a.profissionalNome) {
+                    titulo += " - " + a.profissionalNome;
+                }
+                registros.push({
+                    data: data,
+                    titulo: titulo,
+                    texto: a.observacoesMedicas
+                });
+            }
             if (a.tipo === "CIRURGICO") {
-                var data = String(a.dataHora || "").split("T")[0];
                 if (a.observacoesPreOperatorias) {
                     registros.push({
                         data: data,

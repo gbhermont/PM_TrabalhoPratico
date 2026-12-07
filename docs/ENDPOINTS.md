@@ -34,12 +34,21 @@ Base: aplicação Spring Boot (porta padrão 8080). Erros padronizados via `Erro
 | GET    | /consultas/emergencias            | 200            | -            |
 | GET    | /consultas/{id}                   | 200            | 404          |
 | PATCH  | /consultas/{id}/situacao          | 200            | 400, 404     |
+| PATCH  | /consultas/{id}/observacoes       | 200            | 400, 404     |
 | POST   | /consultas/{id}/encaminhamento    | 201 + Location | 400, 404     |
 
 `GET /consultas/emergencias` retorna a fila de emergência: apenas atendimentos de
 emergência, ordenados por prioridade em ordem decrescente (`CRITICA`, `ALTA`,
 `MODERADA`, `BAIXA`); entre iguais, por ordem de chegada (id). Cada item tem o mesmo
 formato de um atendimento retornado por `GET /consultas`.
+
+`PATCH /consultas/{id}/observacoes` registra uma observação. Corpo:
+`{ "texto": "...", "momento": "PRE_OPERATORIA|POS_OPERATORIA" }`. O `texto` é
+obrigatório; `momento` só é usado (e exigido) em procedimentos cirúrgicos. Nas consultas
+a observação só é aceita em `EM_ATENDIMENTO` ou `CONCLUIDA`; na cirurgia, a pré-operatória
+só antes do início (`AGENDADO`) e a pós-operatória durante ou após (`EM_ANDAMENTO`,
+`CONCLUIDO`); atendimentos de emergência não têm observações. O atendimento retornado
+passa a incluir o campo `observacoesMedicas` (preenchido apenas para consultas).
 
 ## /internacoes
 

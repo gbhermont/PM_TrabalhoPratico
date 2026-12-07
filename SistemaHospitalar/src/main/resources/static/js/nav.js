@@ -13,7 +13,8 @@
             itens: [
                 { rotulo: "Pacientes", href: "/pages/cadastro-paciente.html" },
                 { rotulo: "Profissionais", href: "/pages/cadastro-profissional.html" },
-                { rotulo: "Quartos", href: "/pages/cadastro-quarto.html" }
+                { rotulo: "Quartos", href: "/pages/cadastro-quarto.html" },
+                { rotulo: "Salas cirúrgicas", href: "/pages/cadastro-sala.html" }
             ]
         },
         {
@@ -27,7 +28,8 @@
         {
             titulo: "Consulta",
             itens: [
-                { rotulo: "Histórico médico", href: "/pages/historico-medico.html" }
+                { rotulo: "Histórico médico", href: "/pages/historico-medico.html" },
+                { rotulo: "Indicadores", href: "/pages/indicadores.html" }
             ]
         }
     ];

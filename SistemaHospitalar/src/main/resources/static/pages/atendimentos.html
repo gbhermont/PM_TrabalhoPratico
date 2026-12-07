@@ -18,6 +18,18 @@
    </h1>
    <div id="mensagem" role="status"></div>
 
+   <div class="modos" role="group" aria-label="Visualização">
+    <button id="modoTodos" type="button" aria-pressed="true">Todos os atendimentos</button>
+    <button id="modoFila" type="button" aria-pressed="false">Fila de emergência</button>
+   </div>
+
+   <label id="rotuloConcluidas" hidden>
+    <input type="checkbox" id="incluirConcluidas"/>
+    Incluir emergências concluídas
+   </label>
+
+   <p id="resumoFila" hidden></p>
+
    <form id="filtros">
     <div class="campos">
      <label>
@@ -102,6 +114,19 @@
     Nenhum atendimento encontrado. Ajuste os filtros ou agende um novo.
    </p>
   </div>
+  <dialog id="dialogoObservacao" aria-labelledby="tituloObservacao">
+   <h2 id="tituloObservacao"></h2>
+   <p id="contextoObservacao"></p>
+   <div id="mensagemDialogo" role="alert"></div>
+   <label for="textoObservacao">
+    Observação
+    <textarea id="textoObservacao" rows="6"></textarea>
+   </label>
+   <div class="acoes">
+    <button class="cancelar" id="fecharObservacao" type="button">Cancelar</button>
+    <button id="salvarObservacao" type="button">Salvar observação</button>
+   </div>
+  </dialog>
   <script src="../js/api.js"></script>
   <script src="../js/rotulos.js"></script>
   <script src="../js/atendimentos.js"></script>

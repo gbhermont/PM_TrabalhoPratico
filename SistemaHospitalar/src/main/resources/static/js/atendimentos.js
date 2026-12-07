@@ -1,7 +1,39 @@
 // Listagem, filtro e mudança de situação de atendimentos.
 (function () {
+    var modo = "todos"; // "todos" | "fila"
+    var atendimentoObservacao = null; // atendimento aberto no diálogo
+    var momentoObservacao = null;     // null | "PRE_OPERATORIA" | "POS_OPERATORIA"
+
     function el(id) {
         return document.getElementById(id);
+    }
+
+    // Quando há observação a registrar, retorna { momento, titulo, textoAtual }; senão null.
+    function observacaoDisponivel(a) {
+        if (a.tipo === "ROTINA" || a.tipo === "ESPECIALIZADA") {
+            if (a.situacao === "EM_ATENDIMENTO" || a.situacao === "CONCLUIDA") {
+                return { momento: null, titulo: "Observações da consulta", textoAtual: a.observacoesMedicas };
+            }
+            return null;
+        }
+        if (a.tipo === "CIRURGICO") {
+            if (a.situacao === "AGENDADO") {
+                return {
+                    momento: "PRE_OPERATORIA",
+                    titulo: "Observações pré-operatórias",
+                    textoAtual: a.observacoesPreOperatorias
+                };
+            }
+            if (a.situacao === "EM_ANDAMENTO" || a.situacao === "CONCLUIDO") {
+                return {
+                    momento: "POS_OPERATORIA",
+                    titulo: "Observações pós-operatórias",
+                    textoAtual: a.observacoesPosOperatorias
+                };
+            }
+            return null;
+        }
+        return null;
     }
 
     function formatarDataHora(iso) {
@@ -149,7 +181,8 @@
 
         var tdAcoes = document.createElement("td");
         var acoes = acoesDisponiveis(a);
-        if (acoes.length === 0) {
+        var obs = observacaoDisponivel(a);
+        if (acoes.length === 0 && !obs) {
             tdAcoes.textContent = "—";
         } else {
             var grupo = document.createElement("div");
@@ -165,24 +198,140 @@
                 });
                 grupo.appendChild(botao);
             });
+            if (obs) {
+                var botaoObs = document.createElement("button");
+                botaoObs.type = "button";
+                botaoObs.textContent = "Observações";
+                botaoObs.addEventListener("click", function () {
+                    abrirDialogoObservacao(a, obs);
+                });
+                grupo.appendChild(botaoObs);
+            }
             tdAcoes.appendChild(grupo);
         }
         tr.appendChild(tdAcoes);
         return tr;
     }
 
+    // Resumo da fila por situação (omite partes com 0).
+    function atualizarResumoFila(itens) {
+        var resumo = el("resumoFila");
+        if (modo !== "fila") {
+            resumo.hidden = true;
+            resumo.textContent = "";
+            return;
+        }
+
+        var aguardando = 0;
+        var emAtendimento = 0;
+        var concluidas = 0;
+        itens.forEach(function (a) {
+            if (a.situacao === "AGUARDANDO_AVALIACAO") {
+                aguardando++;
+            } else if (a.situacao === "EM_ATENDIMENTO") {
+                emAtendimento++;
+            } else if (a.situacao === "CONCLUIDO") {
+                concluidas++;
+            }
+        });
+
+        var partes = [];
+        if (aguardando > 0) {
+            partes.push(aguardando + " aguardando avaliação");
+        }
+        if (emAtendimento > 0) {
+            partes.push(emAtendimento + " em atendimento");
+        }
+        if (concluidas > 0) {
+            partes.push(concluidas + " concluída(s)");
+        }
+
+        if (partes.length === 0) {
+            resumo.hidden = true;
+            resumo.textContent = "";
+        } else {
+            resumo.textContent = partes.join(", ");
+            resumo.hidden = false;
+        }
+    }
+
     async function carregarLista() {
         var corpo = el("corpoAtendimentos");
         corpo.innerHTML = "";
-        var lista = await api("GET", "/consultas" + montarQuery());
-        var itens = (lista || []).slice().sort(function (a, b) {
-            return a.id - b.id;
-        });
+
+        el("semAtendimentos").textContent = modo === "fila"
+            ? "Nenhuma emergência na fila."
+            : "Nenhum atendimento encontrado. Ajuste os filtros ou agende um novo.";
+
+        var itens;
+        if (modo === "fila") {
+            var lista = await api("GET", "/consultas/emergencias");
+            itens = (lista || []);
+            if (!el("incluirConcluidas").checked) {
+                itens = itens.filter(function (a) {
+                    return a.situacao !== "CONCLUIDO";
+                });
+            }
+            // Ordem vem do back (prioridade + chegada); não reordenar.
+        } else {
+            var listaTodos = await api("GET", "/consultas" + montarQuery());
+            itens = (listaTodos || []).slice().sort(function (a, b) {
+                return a.id - b.id;
+            });
+        }
 
         el("semAtendimentos").hidden = itens.length > 0;
         itens.forEach(function (a) {
             corpo.appendChild(montarLinha(a));
         });
+        atualizarResumoFila(itens);
+    }
+
+    function abrirDialogoObservacao(a, obs) {
+        atendimentoObservacao = a;
+        momentoObservacao = obs.momento;
+
+        el("tituloObservacao").textContent = obs.titulo;
+        el("contextoObservacao").textContent =
+            (a.pacienteNome || "—") + " — " + rotuloTipoAtendimento(a.tipo);
+        el("mensagemDialogo").textContent = "";
+        el("textoObservacao").value = obs.textoAtual || "";
+
+        el("dialogoObservacao").showModal();
+        el("textoObservacao").focus();
+    }
+
+    function fecharDialogoObservacao() {
+        var dialogo = el("dialogoObservacao");
+        if (dialogo.open) {
+            dialogo.close();
+        }
+    }
+
+    async function salvarObservacao() {
+        if (!atendimentoObservacao) {
+            return;
+        }
+        var botao = el("salvarObservacao");
+        el("mensagemDialogo").textContent = "";
+
+        var corpo = { texto: el("textoObservacao").value };
+        if (momentoObservacao) {
+            corpo.momento = momentoObservacao;
+        }
+
+        botao.disabled = true;
+        try {
+            var id = atendimentoObservacao.id;
+            await api("PATCH", "/consultas/" + id + "/observacoes", corpo);
+            fecharDialogoObservacao();
+            mostrarMensagem("sucesso", "Observações registradas (atendimento " + id + ").");
+            await carregarLista();
+        } catch (e) {
+            el("mensagemDialogo").textContent = e.message;
+        } finally {
+            botao.disabled = false;
+        }
     }
 
     function popularSelect(select, lista, texto) {
@@ -218,6 +367,48 @@
             mostrarMensagem("erro", e.message);
         }
     }
+
+    async function trocarModo(novoModo) {
+        modo = novoModo;
+        el("modoTodos").setAttribute("aria-pressed", modo === "todos" ? "true" : "false");
+        el("modoFila").setAttribute("aria-pressed", modo === "fila" ? "true" : "false");
+        limparMensagem();
+
+        if (modo === "fila") {
+            el("filtros").hidden = true;
+            el("rotuloConcluidas").hidden = false;
+        } else {
+            el("filtros").hidden = false;
+            el("rotuloConcluidas").hidden = true;
+            el("resumoFila").hidden = true;
+        }
+
+        try {
+            await carregarLista();
+        } catch (e) {
+            mostrarMensagem("erro", e.message);
+        }
+    }
+
+    el("modoTodos").addEventListener("click", function () {
+        trocarModo("todos");
+    });
+
+    el("modoFila").addEventListener("click", function () {
+        trocarModo("fila");
+    });
+
+    el("incluirConcluidas").addEventListener("change", async function () {
+        limparMensagem();
+        try {
+            await carregarLista();
+        } catch (e) {
+            mostrarMensagem("erro", e.message);
+        }
+    });
+
+    el("salvarObservacao").addEventListener("click", salvarObservacao);
+    el("fecharObservacao").addEventListener("click", fecharDialogoObservacao);
 
     el("filtrar").addEventListener("click", async function () {
         limparMensagem();

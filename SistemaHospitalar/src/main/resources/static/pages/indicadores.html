@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Indicadores
+  </title>
+  <link href="../css/styles.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="pagina">
+   <div class="cabecalho">
+    <h1>
+     Indicadores
+    </h1>
+    <p>
+     Acompanhe os principais números de atendimentos, quartos e profissionais.
+    </p>
+   </div>
+   <div id="mensagem" role="status"></div>
+
+   <div class="acoes">
+    <button id="atualizar" type="button">Atualizar tudo</button>
+   </div>
+
+   <div class="indicadores">
+    <section class="secao indicador">
+     <h2>Consultas realizadas no período</h2>
+     <div class="campos">
+      <label>
+       Início
+       <input id="inicio" name="inicio" type="date"/>
+      </label>
+      <label>
+       Fim
+       <input id="fim" name="fim" type="date"/>
+      </label>
+     </div>
+     <div class="acoes">
+      <button id="consultar" type="button">Consultar</button>
+     </div>
+     <p id="erroConsultas" class="erro-bloco" hidden></p>
+     <p id="totalConsultas">—</p>
+     <p class="auxiliar">Conta as consultas com situação concluída no intervalo (inclusivo).</p>
+    </section>
+
+    <section class="secao indicador">
+     <h2>Atendimentos por modalidade</h2>
+     <p id="erroModalidade" class="erro-bloco" hidden></p>
+     <div id="listaModalidade"></div>
+    </section>
+
+    <section class="secao indicador">
+     <h2>Quartos</h2>
+     <p id="erroQuartos" class="erro-bloco" hidden></p>
+     <div class="campos">
+      <div>
+       <p class="auxiliar">Disponíveis</p>
+       <p id="quartosDisponiveis">—</p>
+      </div>
+      <div>
+       <p class="auxiliar">Ocupados</p>
+       <p id="quartosOcupados">—</p>
+      </div>
+     </div>
+     <div id="barraQuartos"></div>
+    </section>
+
+    <section class="secao indicador">
+     <h2>Atendimentos por profissional</h2>
+     <p id="erroProfissionais" class="erro-bloco" hidden></p>
+     <div id="listaProfissionais"></div>
+    </section>
+   </div>
+  </div>
+  <script src="../js/api.js"></script>
+  <script src="../js/rotulos.js"></script>
+  <script src="../js/indicadores.js"></script>
+  <script src="../js/nav.js"></script>
+ </body>
+</html>

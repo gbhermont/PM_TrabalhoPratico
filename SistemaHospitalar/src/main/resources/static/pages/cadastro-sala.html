@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   Cadastro de Sala Cirúrgica
+  </title>
+  <link href="../css/styles.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="pagina">
+   <div class="cabecalho">
+    <h1>
+     Cadastro de Sala Cirúrgica
+    </h1>
+    <p>
+     Registre as salas cirúrgicas e a área cirúrgica atendida por cada uma.
+    </p>
+   </div>
+   <div id="mensagem" role="status"></div>
+   <form>
+    <div class="campos">
+     <label>
+      Número
+      <input id="numero" name="numero" placeholder="Ex.: 1" type="number"/>
+     </label>
+     <label>
+      Andar
+      <input id="andar" name="andar" placeholder="Ex.: 2" type="number"/>
+     </label>
+     <label>
+      Área cirúrgica
+      <select id="areaCirurgica" name="areaCirurgica">
+       <option value="">Selecione</option>
+       <option value="CARDIOLOGIA">Cardiologia</option>
+       <option value="NEUROLOGIA">Neurologia</option>
+       <option value="ORTOPEDIA">Ortopedia</option>
+       <option value="PEDIATRIA">Pediatria</option>
+       <option value="DERMATOLOGIA">Dermatologia</option>
+       <option value="GINECOLOGIA">Ginecologia</option>
+       <option value="OFTALMOLOGIA">Oftalmologia</option>
+       <option value="UROLOGIA">Urologia</option>
+       <option value="CIRURGIA_GERAL">Cirurgia geral</option>
+      </select>
+     </label>
+    </div>
+    <div class="acoes">
+     <button class="cancelar" id="cancelar" type="button">
+      Cancelar
+     </button>
+     <button id="salvar" type="button">
+      Salvar
+     </button>
+    </div>
+   </form>
+
+   <h2>
+    Salas cadastradas
+   </h2>
+   <div class="tabela" tabindex="0" role="region" aria-label="Salas cadastradas">
+    <table id="tabelaSalas">
+     <thead>
+      <tr>
+       <th>Número</th>
+       <th>Andar</th>
+       <th>Área cirúrgica</th>
+      </tr>
+     </thead>
+     <tbody id="corpoSalas"></tbody>
+    </table>
+   </div>
+   <p id="semSalas" hidden>
+    Nenhuma sala cadastrada.
+   </p>
+  </div>
+  <script src="../js/api.js"></script>
+  <script src="../js/rotulos.js"></script>
+  <script src="../js/cadastro-sala.js"></script>
+  <script src="../js/nav.js"></script>
+ </body>
+</html>

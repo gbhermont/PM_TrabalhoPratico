@@ -83,6 +83,13 @@
                             <option value="EMERGENCIAL">Emergencial</option>
                         </select>
                     </label>
+
+                    <label id="rotuloSala" for="salaId" hidden>
+                        Sala cirúrgica
+                        <select id="salaId" name="salaId">
+                            <option value="">Selecione</option>
+                        </select>
+                    </label>
                 </div>
 
                 <div class="campos">
@@ -140,20 +147,22 @@
     </main>
 
     <script src="../js/api.js"></script>
+    <script src="../js/rotulos.js"></script>
     <script>
     (function () {
         var profissionais = [];
+        var salas = [];
 
         // Campos condicionais por tipo de atendimento.
         var VISIBILIDADE = {
             ROTINA:        ["rotuloProfissional", "rotuloMotivo"],
             ESPECIALIZADA: ["rotuloEspecialidade", "rotuloProfissional", "rotuloMotivo"],
             EMERGENCIA:    ["rotuloPrioridade", "rotuloMotivo"],
-            CIRURGICO:     ["rotuloProfissional", "rotuloTipoCirurgia", "rotuloDescricao", "rotuloObsPreOp"]
+            CIRURGICO:     ["rotuloProfissional", "rotuloSala", "rotuloTipoCirurgia", "rotuloDescricao", "rotuloObsPreOp"]
         };
 
         var TODOS_ROTULOS = [
-            "rotuloEspecialidade", "rotuloProfissional", "rotuloPrioridade",
+            "rotuloEspecialidade", "rotuloProfissional", "rotuloSala", "rotuloPrioridade",
             "rotuloTipoCirurgia", "rotuloDescricao", "rotuloMotivo", "rotuloObsPreOp"
         ];
 
@@ -161,6 +170,7 @@
         var CAMPO_DO_ROTULO = {
             rotuloEspecialidade: "especialidade",
             rotuloProfissional: "profissional",
+            rotuloSala: "salaId",
             rotuloPrioridade: "prioridade",
             rotuloTipoCirurgia: "tipoCirurgia",
             rotuloDescricao: "descricao",
@@ -235,6 +245,48 @@
             }
         }
 
+        function resetarSala() {
+            var select = el("salaId");
+            select.innerHTML = "";
+            var vazia = document.createElement("option");
+            vazia.value = "";
+            vazia.textContent = "Selecione";
+            select.appendChild(vazia);
+        }
+
+        // Lista as salas; se um cirurgião estiver escolhido, só as salas da área dele.
+        function filtrarSalas() {
+            resetarSala();
+            if (el("tipo").value !== "CIRURGICO") {
+                return;
+            }
+
+            var profissionalId = el("profissional").value;
+            var area = null;
+            if (profissionalId) {
+                var cirurgiao = profissionais.filter(function (p) {
+                    return String(p.id) === profissionalId;
+                })[0];
+                area = cirurgiao ? cirurgiao.areaCirurgica : null;
+            }
+
+            var lista = salas.filter(function (s) {
+                return area ? s.areaCirurgica === area : true;
+            });
+
+            lista.forEach(function (s) {
+                var opcao = document.createElement("option");
+                opcao.value = String(s.id);
+                opcao.textContent = "Sala " + s.numero + " - andar " + s.andar
+                    + " - " + rotuloEspecialidade(s.areaCirurgica);
+                el("salaId").appendChild(opcao);
+            });
+
+            if (area && lista.length === 0) {
+                mostrarMensagem("erro", "Nenhuma sala cadastrada para a área do cirurgião");
+            }
+        }
+
         function dataLocalHoje() {
             var d = new Date();
             var ano = d.getFullYear();
@@ -272,6 +324,7 @@
             }
 
             filtrarProfissionais();
+            filtrarSalas();
         }
 
         function limparFormulario() {
@@ -285,6 +338,7 @@
             el("descricao").value = "";
             el("motivo").value = "";
             el("observacoesPreOperatorias").value = "";
+            el("salaId").value = "";
             aplicarVisibilidade();
         }
 
@@ -312,6 +366,7 @@
                 corpo.motivo = texto("motivo");
             } else if (tipo === "CIRURGICO") {
                 corpo.profissionalId = numeroId("profissional");
+                corpo.salaId = numeroId("salaId");
                 corpo.descricao = texto("descricao");
                 corpo.tipoCirurgia = texto("tipoCirurgia");
                 corpo.observacoesPreOperatorias = texto("observacoesPreOperatorias");
@@ -328,6 +383,12 @@
         el("especialidade").addEventListener("change", function () {
             if (el("tipo").value === "ESPECIALIZADA") {
                 filtrarProfissionais();
+            }
+        });
+
+        el("profissional").addEventListener("change", function () {
+            if (el("tipo").value === "CIRURGICO") {
+                filtrarSalas();
             }
         });
 
@@ -356,7 +417,8 @@
             try {
                 var resultados = await Promise.all([
                     api("GET", "/pacientes"),
-                    api("GET", "/profissionais")
+                    api("GET", "/profissionais"),
+                    api("GET", "/salas")
                 ]);
                 (resultados[0] || []).forEach(function (p) {
                     var opcao = document.createElement("option");
@@ -365,6 +427,7 @@
                     el("paciente").appendChild(opcao);
                 });
                 profissionais = resultados[1] || [];
+                salas = resultados[2] || [];
             } catch (e) {
                 mostrarMensagem("erro", e.message);
             }

@@ -71,10 +71,15 @@ As páginas estão em `src/main/resources/static/pages`.
 | `cadastro-paciente.html` | Cadastra um paciente | `POST /pacientes` |
 | `cadastro-profissional.html` | Cadastra um profissional de saúde | `POST /profissionais` |
 | `cadastro-quarto.html` | Cadastra um quarto | `POST /quartos` |
-| `agendamento-consulta.html` | Agenda um atendimento (rotina, especializada, emergência ou cirúrgico) | `GET /pacientes`, `GET /profissionais`, `POST /consultas` |
-| `atendimentos.html` | Lista, filtra e altera a situação dos atendimentos | `GET /pacientes`, `GET /profissionais`, `GET /consultas`, `PATCH /consultas/{id}/situacao` |
+| `agendamento-consulta.html` | Agenda um atendimento (rotina, especializada, emergência ou cirúrgico); para procedimento, escolhe a sala cirúrgica | `GET /pacientes`, `GET /profissionais`, `GET /salas`, `POST /consultas` |
+| `atendimentos.html` | Lista, filtra e altera a situação dos atendimentos; registra observações; tem o modo "Fila de emergência" | `GET /pacientes`, `GET /profissionais`, `GET /consultas`, `GET /consultas/emergencias`, `PATCH /consultas/{id}/situacao`, `PATCH /consultas/{id}/observacoes` |
 | `registro-internacao.html` | Registra internações e dá alta | `GET /pacientes`, `GET /profissionais`, `GET /quartos?situacao=DISPONIVEL`, `GET /internacoes`, `POST /internacoes`, `PUT /internacoes/{id}/alta` |
+| `cadastro-sala.html` | Cadastra salas cirúrgicas e lista as existentes | `GET /salas`, `POST /salas` |
 | `historico-medico.html` | Consulta o histórico de um paciente | `GET /pacientes`, `GET /profissionais`, `GET /pacientes/{id}`, `GET /consultas?pacienteId=`, `GET /internacoes?pacienteId=` |
+| `indicadores.html` | Exibe os indicadores gerenciais | `GET /indicadores/consultas-realizadas`, `GET /indicadores/atendimentos-por-modalidade`, `GET /indicadores/quartos`, `GET /indicadores/atendimentos-por-profissional` |
+
+A `index.html` é a página inicial, com as áreas do sistema agrupadas. O menu lateral de
+navegação é gerado por `js/nav.js` e incluído em todas as páginas.
 
 ## API REST
 
@@ -120,6 +125,26 @@ A relação detalhada de rotas, parâmetros e corpos está em
 - Indicadores (pacote `service/IndicadorService`): consultas realizadas (situação
   `CONCLUIDA`) num período, atendimentos por modalidade, quartos disponíveis e ocupados,
   e atendimentos por profissional (emergências sem médico não entram nesse total).
+- Disponibilidade de agenda: ao registrar um atendimento (`Atendimento.registrar`),
+  nem o paciente (`Paciente.estaDisponivel`) nem o profissional
+  (`ProfissionalSaude.estaDisponivel`) podem ter outro atendimento ativo na mesma data e
+  horário; atendimentos cancelados, concluídos ou com não comparecimento não ocupam a agenda.
+- Sala cirúrgica (`SalaCirurgica`): todo procedimento cirúrgico exige uma sala
+  (`ProcedimentoCirurgico`); a sala não pode ter dois procedimentos ativos na mesma data e
+  horário (`SalaCirurgica.estaDisponivel`); e a área cirúrgica do cirurgião deve coincidir
+  com a da sala.
+- Exceções de negócio (pacote `exception`), todas estendendo `RegraDeNegocioException` e
+  convertidas em HTTP 400 pelo `GlobalExceptionHandler`:
+  `AtendimentoIndisponivelException` (horário de paciente, profissional ou sala já ocupado),
+  `ProfissionalIncompativelException` (responsável não é cirurgião ou atua em área diferente
+  da sala) e `QuartoSemVagasException` (tentativa de ocupar um quarto sem vaga).
+- Registro de observações (`PATCH /consultas/{id}/observacoes`): nas consultas
+  (`Consulta.registrarObservacoes`) só em atendimento ou concluída; na cirurgia
+  (`ProcedimentoCirurgico`) a pré-operatória só antes do início e a pós-operatória durante
+  ou após o procedimento; atendimentos de emergência não possuem observações.
+- Interfaces funcionais: filtragem e ordenação genéricas com `Predicate` e `Comparator`
+  em `util/Filtros`, usadas por `AtendimentoService` e `QuartoService`; os indicadores
+  agregam os dados com `Function` e `Collectors.groupingBy` (`IndicadorService`).
 
 ## Estrutura de pastas
 

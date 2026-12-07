@@ -655,3 +655,138 @@ ul.menu li:hover a {
     border-radius: 6px;
     background: var(--superficie);
 }
+
+/* ---------------------------------------------------------------------------
+   Indicadores gerenciais.
+--------------------------------------------------------------------------- */
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.indicador {
+    background: var(--superficie);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    padding: 16px;
+}
+
+.barra-trilho {
+    height: 8px;
+    background: var(--superficie-alta);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.barra-valor {
+    height: 100%;
+    background: var(--pedra);
+    border-radius: 4px;
+}
+
+.indicador-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.indicador-rotulo {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.indicador-numero {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+#totalConsultas,
+#quartosDisponiveis,
+#quartosOcupados {
+    margin: 8px 0;
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--tinta);
+}
+
+.erro-bloco {
+    color: var(--escarlate-texto);
+    font-size: 14px;
+}
+
+@media (max-width: 860px) {
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Modo de visualização / fila de emergência (atendimentos) */
+.modos {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 16px;
+    flex-wrap: wrap;
+}
+
+.modos button {
+    background: transparent;
+    border: 1px solid var(--linha-campo);
+    color: var(--tinta);
+}
+
+.modos button[aria-pressed="true"] {
+    background: var(--pedra);
+    color: var(--sobre-pedra);
+    border-color: var(--pedra);
+}
+
+#resumoFila {
+    color: var(--tinta-suave);
+    font-size: 14px;
+    margin: 0 0 12px;
+}
+
+#rotuloConcluidas {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+#rotuloConcluidas[hidden] {
+    display: none;
+}
+
+/* Diálogo de observações (atendimentos) */
+dialog {
+    background: var(--superficie);
+    color: var(--tinta);
+    border: 1px solid var(--linha);
+    border-radius: 6px;
+    padding: 24px;
+    width: min(520px, calc(100% - 32px));
+}
+
+dialog::backdrop {
+    background: rgba(2, 26, 51, 0.72);
+}
+
+dialog textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 140px;
+}
+
+#mensagemDialogo:empty {
+    display: none;
+}
+
+#mensagemDialogo {
+    color: var(--escarlate-texto);
+    font-size: 14px;
+    margin: 0 0 12px;
+}
