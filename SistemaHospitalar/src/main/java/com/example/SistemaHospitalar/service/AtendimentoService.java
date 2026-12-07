@@ -170,8 +170,8 @@ public class AtendimentoService {
 		LocalDate data = LocalDate.now(clock);
 		LocalTime horario = LocalTime.now(clock).withNano(0);
 
+		// listarPorEspecialidade já devolve apenas especialistas da área informada.
 		Especialista destino = profissionalRepository.listarPorEspecialidade(especialidade).stream()
-				.filter(Especialista.class::isInstance)
 				.map(Especialista.class::cast)
 				.filter(e -> e.estaDisponivel(data, horario))
 				.findFirst()
