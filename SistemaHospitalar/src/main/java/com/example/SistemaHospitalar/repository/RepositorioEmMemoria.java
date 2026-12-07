@@ -2,52 +2,49 @@ package com.example.SistemaHospitalar.repository;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * Base para os repositórios em memória. Armazena as entidades em um
- * {@link ConcurrentHashMap} indexado por {@code Long} e gera identificadores
- * sequenciais com {@link AtomicLong} quando a entidade ainda não possui id.
+ * Base dos repositórios. Delega o armazenamento a um {@link ArmazenamentoDeDados}:
+ * por padrão usa a estratégia em memória (mantendo o comportamento histórico e os
+ * testes que instanciam os repositórios com {@code new}); quando o perfil
+ * {@code mongo} está ativo, o Spring injeta um armazenamento baseado no MongoDB.
+ *
+ * <p>O nome é mantido por compatibilidade com o código existente, mas a classe
+ * passou a ser apenas a fachada sobre a estratégia de armazenamento escolhida.
  *
  * @param <T> tipo da entidade (agregado) armazenada
  */
 abstract class RepositorioEmMemoria<T> {
 
-	private final ConcurrentMap<Long, T> dados = new ConcurrentHashMap<>();
-	private final AtomicLong sequencia = new AtomicLong();
-	private final Function<T, Long> getId;
-	private final BiConsumer<T, Long> setId;
+	private final ArmazenamentoDeDados<T> armazenamento;
 
+	/** Cria o repositório com armazenamento em memória (padrão usado nos testes). */
 	protected RepositorioEmMemoria(Function<T, Long> getId, BiConsumer<T, Long> setId) {
-		this.getId = getId;
-		this.setId = setId;
+		this(new ArmazenamentoEmMemoria<>(getId, setId));
+	}
+
+	/** Cria o repositório sobre um armazenamento específico (ex.: MongoDB). */
+	protected RepositorioEmMemoria(ArmazenamentoDeDados<T> armazenamento) {
+		this.armazenamento = armazenamento;
 	}
 
 	/** Cria (gerando id sequencial) ou atualiza a entidade, sem duplicar. */
 	public T salvar(T entidade) {
-		Long id = getId.apply(entidade);
-		if (id == null) {
-			id = sequencia.incrementAndGet();
-			setId.accept(entidade, id);
-		}
-		dados.put(id, entidade);
-		return entidade;
+		return armazenamento.salvar(entidade);
 	}
 
 	public Optional<T> buscarPorId(Long id) {
-		return Optional.ofNullable(dados.get(id));
+		return armazenamento.buscarPorId(id);
 	}
 
 	public List<T> listarTodos() {
-		return List.copyOf(dados.values());
+		return armazenamento.listarTodos();
 	}
 
 	/** Remove pelo id; retorna {@code true} se havia uma entidade com esse id. */
 	public boolean remover(Long id) {
-		return dados.remove(id) != null;
+		return armazenamento.remover(id);
 	}
 }
