@@ -26,6 +26,7 @@ public record AtendimentoResponse(
 		String descricao,
 		TipoCirurgia tipoCirurgia,
 		String observacoesPreOperatorias,
-		String observacoesPosOperatorias
+		String observacoesPosOperatorias,
+		String observacoesMedicas
 ) {
 }

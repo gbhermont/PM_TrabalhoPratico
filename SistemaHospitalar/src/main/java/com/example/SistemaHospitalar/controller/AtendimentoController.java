@@ -17,6 +17,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.example.SistemaHospitalar.dto.AtendimentoRequest;
 import com.example.SistemaHospitalar.dto.AtendimentoResponse;
 import com.example.SistemaHospitalar.dto.EncaminhamentoRequest;
+import com.example.SistemaHospitalar.dto.ObservacaoRequest;
 import com.example.SistemaHospitalar.dto.SituacaoRequest;
 import com.example.SistemaHospitalar.service.AtendimentoService;
 
@@ -63,6 +64,12 @@ public class AtendimentoController {
 	public ResponseEntity<AtendimentoResponse> alterarSituacao(@PathVariable Long id,
 			@Valid @RequestBody SituacaoRequest request) {
 		return ResponseEntity.ok(service.alterarSituacao(id, request));
+	}
+
+	@PatchMapping("/{id}/observacoes")
+	public ResponseEntity<AtendimentoResponse> registrarObservacoes(@PathVariable Long id,
+			@Valid @RequestBody ObservacaoRequest request) {
+		return ResponseEntity.ok(service.registrarObservacoes(id, request));
 	}
 
 	@PostMapping("/{id}/encaminhamento")

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import com.example.SistemaHospitalar.dto.AtendimentoRequest;
 import com.example.SistemaHospitalar.dto.AtendimentoResponse;
 import com.example.SistemaHospitalar.dto.EncaminhamentoRequest;
+import com.example.SistemaHospitalar.dto.ObservacaoRequest;
 import com.example.SistemaHospitalar.dto.SituacaoRequest;
 import com.example.SistemaHospitalar.dto.TipoAtendimento;
 import com.example.SistemaHospitalar.exception.RecursoNaoEncontradoException;
@@ -32,6 +33,7 @@ import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaRotina;
 import com.example.SistemaHospitalar.model.atendimento.ProcedimentoCirurgico;
 import com.example.SistemaHospitalar.model.enums.Especialidade;
+import com.example.SistemaHospitalar.model.enums.MomentoObservacao;
 import com.example.SistemaHospitalar.model.enums.Prioridade;
 import com.example.SistemaHospitalar.model.enums.SituacaoConsulta;
 import com.example.SistemaHospitalar.model.enums.StatusEmergencia;
@@ -152,6 +154,32 @@ public class AtendimentoService {
 			alterarEmergencia(emergencia, converterEnum(StatusEmergencia.class, texto), request.profissionalId());
 		} else if (atendimento instanceof ProcedimentoCirurgico procedimento) {
 			alterarProcedimento(procedimento, converterEnum(StatusProcedimento.class, texto));
+		}
+		return paraResponse(atendimentoRepository.salvar(atendimento));
+	}
+
+	/**
+	 * Registra uma observação no atendimento. Consultas usam apenas o texto; os
+	 * procedimentos cirúrgicos exigem o {@code momento} (pré ou pós-operatória);
+	 * atendimentos de emergência não possuem observações. As regras de quando a
+	 * observação é permitida vivem no model.
+	 */
+	public AtendimentoResponse registrarObservacoes(Long id, ObservacaoRequest request) {
+		Atendimento atendimento = exigirAtendimento(id);
+
+		if (atendimento instanceof Consulta consulta) {
+			consulta.registrarObservacoes(request.texto());
+		} else if (atendimento instanceof ProcedimentoCirurgico procedimento) {
+			MomentoObservacao momento = request.momento();
+			if (momento == null) {
+				throw new RegraDeNegocioException("Informe se a observação é pré ou pós-operatória.");
+			}
+			switch (momento) {
+				case PRE_OPERATORIA -> procedimento.atualizarObservacoesPreOperatorias(request.texto());
+				case POS_OPERATORIA -> procedimento.registrarObservacoesPosOperatorias(request.texto());
+			}
+		} else if (atendimento instanceof AtendimentoEmergencia) {
+			throw new RegraDeNegocioException("Atendimento de emergência não possui observações.");
 		}
 		return paraResponse(atendimentoRepository.salvar(atendimento));
 	}
@@ -313,6 +341,7 @@ public class AtendimentoService {
 		LocalDateTime dataHora = LocalDateTime.of(a.getData(), a.getHorario());
 		Especialidade especialidade = null;
 		ProcedimentoCirurgico cirurgia = a instanceof ProcedimentoCirurgico p ? p : null;
+		Consulta consulta = a instanceof Consulta c ? c : null;
 		if (a instanceof ConsultaEspecializada ce) {
 			especialidade = ce.getEspecialidade();
 		}
@@ -331,7 +360,8 @@ public class AtendimentoService {
 				cirurgia == null ? null : cirurgia.getDescricao(),
 				cirurgia == null ? null : cirurgia.getTipoCirurgia(),
 				cirurgia == null ? null : cirurgia.getObservacoesPreOperatorias(),
-				cirurgia == null ? null : cirurgia.getObservacoesPosOperatorias()
+				cirurgia == null ? null : cirurgia.getObservacoesPosOperatorias(),
+				consulta == null ? null : consulta.getObservacoesMedicas()
 		);
 	}
 }

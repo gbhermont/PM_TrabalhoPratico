@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.example.SistemaHospitalar.dto.AtendimentoRequest;
 import com.example.SistemaHospitalar.dto.AtendimentoResponse;
 import com.example.SistemaHospitalar.dto.EncaminhamentoRequest;
+import com.example.SistemaHospitalar.dto.ObservacaoRequest;
 import com.example.SistemaHospitalar.dto.SituacaoRequest;
 import com.example.SistemaHospitalar.dto.TipoAtendimento;
 import com.example.SistemaHospitalar.exception.RecursoNaoEncontradoException;
@@ -36,7 +37,9 @@ import com.example.SistemaHospitalar.model.atendimento.ConsultaEspecializada;
 import com.example.SistemaHospitalar.model.atendimento.ConsultaRotina;
 import com.example.SistemaHospitalar.model.atendimento.ProcedimentoCirurgico;
 import com.example.SistemaHospitalar.model.enums.Especialidade;
+import com.example.SistemaHospitalar.model.enums.MomentoObservacao;
 import com.example.SistemaHospitalar.model.enums.Prioridade;
+import com.example.SistemaHospitalar.model.enums.SituacaoConsulta;
 import com.example.SistemaHospitalar.model.enums.TipoCirurgia;
 import com.example.SistemaHospitalar.model.profissional.Cirurgiao;
 import com.example.SistemaHospitalar.model.profissional.ClinicoGeral;
@@ -561,5 +564,122 @@ class AtendimentoServiceTest {
 		when(atendimentoRepository.listarTodos()).thenReturn(List.of(rotinaExistente(1L, LocalTime.of(9, 0))));
 
 		assertThat(service.filaEmergencia()).isEmpty();
+	}
+
+	// ---------- registrarObservacoes ----------
+
+	private ConsultaRotina consultaEm(SituacaoConsulta situacao) {
+		ConsultaRotina c = rotinaExistente(10L, LocalTime.of(9, 0));
+		if (situacao == SituacaoConsulta.CONFIRMADA || situacao == SituacaoConsulta.EM_ATENDIMENTO) {
+			c.alterarSituacao(SituacaoConsulta.CONFIRMADA);
+		}
+		if (situacao == SituacaoConsulta.EM_ATENDIMENTO) {
+			c.alterarSituacao(SituacaoConsulta.EM_ATENDIMENTO);
+		}
+		return c;
+	}
+
+	private ProcedimentoCirurgico procedimentoAgendado() {
+		ProcedimentoCirurgico p = new ProcedimentoCirurgico(paciente, cirurgiao, LocalDate.of(2026, 11, 10),
+				LocalTime.of(9, 0), "Apendicectomia", TipoCirurgia.ELETIVA, null, sala);
+		p.setId(10L);
+		return p;
+	}
+
+	@Test
+	void observacaoConsultaEmAtendimentoRegistraEExpoeNoResponse() {
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(consultaEm(SituacaoConsulta.EM_ATENDIMENTO)));
+
+		AtendimentoResponse resp = service.registrarObservacoes(10L,
+				new ObservacaoRequest("Paciente estável.", null));
+
+		assertThat(resp.observacoesMedicas()).isEqualTo("Paciente estável.");
+	}
+
+	@Test
+	void observacaoConsultaAgendadaFalha() {
+		ConsultaRotina agendada = consultaEm(SituacaoConsulta.AGENDADA);
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(agendada));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L, new ObservacaoRequest("Nota", null)))
+				.isInstanceOf(RegraDeNegocioException.class);
+		assertThat(agendada.getObservacoesMedicas()).isNull();
+	}
+
+	@Test
+	void observacaoTextoEmBrancoFalha() {
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(consultaEm(SituacaoConsulta.EM_ATENDIMENTO)));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L, new ObservacaoRequest("  ", null)))
+				.isInstanceOf(RegraDeNegocioException.class);
+	}
+
+	@Test
+	void observacaoCirurgiaSemMomentoFalha() {
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(procedimentoAgendado()));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L, new ObservacaoRequest("Nota", null)))
+				.isInstanceOf(RegraDeNegocioException.class);
+	}
+
+	@Test
+	void observacaoCirurgiaEmAndamentoComPosOperatoriaRegistra() {
+		ProcedimentoCirurgico p = procedimentoAgendado();
+		p.iniciar();
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(p));
+
+		AtendimentoResponse resp = service.registrarObservacoes(10L,
+				new ObservacaoRequest("Sem intercorrências.", MomentoObservacao.POS_OPERATORIA));
+
+		assertThat(resp.observacoesPosOperatorias()).isEqualTo("Sem intercorrências.");
+	}
+
+	@Test
+	void observacaoCirurgiaAgendadaComPosOperatoriaFalha() {
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(procedimentoAgendado()));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L,
+				new ObservacaoRequest("Nota", MomentoObservacao.POS_OPERATORIA)))
+				.isInstanceOf(RegraDeNegocioException.class);
+	}
+
+	@Test
+	void observacaoCirurgiaAgendadaComPreOperatoriaAtualiza() {
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(procedimentoAgendado()));
+
+		AtendimentoResponse resp = service.registrarObservacoes(10L,
+				new ObservacaoRequest("Jejum confirmado.", MomentoObservacao.PRE_OPERATORIA));
+
+		assertThat(resp.observacoesPreOperatorias()).isEqualTo("Jejum confirmado.");
+	}
+
+	@Test
+	void observacaoCirurgiaEmAndamentoComPreOperatoriaFalha() {
+		ProcedimentoCirurgico p = procedimentoAgendado();
+		p.iniciar();
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(p));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L,
+				new ObservacaoRequest("Nota", MomentoObservacao.PRE_OPERATORIA)))
+				.isInstanceOf(RegraDeNegocioException.class);
+	}
+
+	@Test
+	void observacaoEmergenciaFalha() {
+		AtendimentoEmergencia emergencia = new AtendimentoEmergencia(paciente, Prioridade.ALTA, "Queda",
+				LocalDate.of(2026, 11, 10), LocalTime.of(9, 0));
+		emergencia.setId(10L);
+		when(atendimentoRepository.buscarPorId(10L)).thenReturn(Optional.of(emergencia));
+
+		assertThatThrownBy(() -> service.registrarObservacoes(10L, new ObservacaoRequest("Nota", null)))
+				.isInstanceOf(RegraDeNegocioException.class);
+	}
+
+	@Test
+	void observacaoAtendimentoInexistenteLanca404() {
+		when(atendimentoRepository.buscarPorId(99L)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.registrarObservacoes(99L, new ObservacaoRequest("Nota", null)))
+				.isInstanceOf(RecursoNaoEncontradoException.class);
 	}
 }

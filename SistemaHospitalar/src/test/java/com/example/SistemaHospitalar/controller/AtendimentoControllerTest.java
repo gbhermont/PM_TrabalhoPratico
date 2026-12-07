@@ -50,9 +50,13 @@ class AtendimentoControllerTest {
 	}
 
 	private AtendimentoResponse resp(Long id, String situacao) {
+		return respComObservacoes(id, situacao, null);
+	}
+
+	private AtendimentoResponse respComObservacoes(Long id, String situacao, String observacoesMedicas) {
 		return new AtendimentoResponse(id, TipoAtendimento.ESPECIALIZADA, situacao, 1L, "Ana", 2L, "Dra. Cardio",
 				LocalDateTime.of(2026, 11, 10, 9, 0), "Dor", Especialidade.CARDIOLOGIA, null, null, null, null,
-				null);
+				null, observacoesMedicas);
 	}
 
 	@Test
@@ -239,5 +243,48 @@ class AtendimentoControllerTest {
 						.contentType("application/json")
 						.content("{}"))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void patchObservacoesRetorna200ComObservacoesMedicas() throws Exception {
+		when(service.registrarObservacoes(eq(1L), any()))
+				.thenReturn(respComObservacoes(1L, "EM_ATENDIMENTO", "Paciente estável."));
+
+		mockMvc.perform(patch("/consultas/1/observacoes")
+						.contentType("application/json")
+						.content("{\"texto\":\"Paciente estável.\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.observacoesMedicas").value("Paciente estável."));
+	}
+
+	@Test
+	void patchObservacoesTextoEmBrancoRetorna400() throws Exception {
+		mockMvc.perform(patch("/consultas/1/observacoes")
+						.contentType("application/json")
+						.content("{\"texto\":\" \"}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void patchObservacoesRegraVioladaRetorna400() throws Exception {
+		when(service.registrarObservacoes(eq(1L), any()))
+				.thenThrow(new RegraDeNegocioException(
+						"As observações só podem ser registradas durante ou após a realização da consulta."));
+
+		mockMvc.perform(patch("/consultas/1/observacoes")
+						.contentType("application/json")
+						.content("{\"texto\":\"Nota\"}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void patchObservacoesInexistenteRetorna404() throws Exception {
+		when(service.registrarObservacoes(eq(99L), any()))
+				.thenThrow(new RecursoNaoEncontradoException("Atendimento 99 não encontrado"));
+
+		mockMvc.perform(patch("/consultas/99/observacoes")
+						.contentType("application/json")
+						.content("{\"texto\":\"Nota\"}"))
+				.andExpect(status().isNotFound());
 	}
 }
